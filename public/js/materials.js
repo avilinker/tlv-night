@@ -161,7 +161,7 @@ export function curbMaterial() { // uv.x = metres along, uv.y = kind: 0 plain, 1
 }
 export function markingMaterial() {
   const m = std({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), p = positionWorld.xz, a = texture(TEX.asphalt, p.mul(.31)).rgb, n = texture(TEX.noise, p.mul(.11)).rgb, c = attribute('color', 'vec3');
-  const wear = smoothstep(.2, .5, a.b.mul(.6).add(n.b.mul(.5))).mul(.75).add(.05), alb = c.mul(.72);
+  const wear = smoothstep(.2, .5, a.b.mul(.6).add(n.b.mul(.5))).mul(.45).add(.5), alb = c.mul(.95);
   m.colorNode = alb; m.opacityNode = wear; wetSurface(m, alb, a.rg.mul(2).sub(1), n.b.mul(.35), float(.35), .75); return m;
 }
 
