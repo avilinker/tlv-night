@@ -18,6 +18,8 @@ Rendering: windows and doors are recessed in the facade shader with a sun shadow
 
 On foot: about a third of the shops and every mall order are walk-in pickups. Stop at the blue P, walk (left stick or WASD, Shift or the round button to run, drag to look around), collect, and walk back. `foot.js` holds the walker and getting on and off; `mall.js` picks three large buildings per city, builds their entrances and one shared two-storey interior. Mall locations, names, shops and floor plans are invented; no real mall is depicted. `?ride` and test helpers work as before; rider clips come from `tools/clip2.mjs`.
 
+Bicycle paths (`paths.js`): two-way paths on one pavement of the wider streets, wherever 2.5 m or more is free; placement is computed, not surveyed. Bikes, e-bikes and kick scooters are routed along them and are not fined there. Cyclists and scooter riders use the paths, and a quiet strip of pavement elsewhere. Tree trunks, lamp posts and signal poles are solid: above about 20 km/h of impact a two-wheeler falls over and the order is damaged. People outside the camera's view are not drawn.
+
 Radio: four stations composed live in WebAudio; no recordings or samples.
 
 The default time is the moving cycle (sunset, night, sunrise). Fixed day and night remain. Day and night (menu buttons, `?time=day`, `tlv-time`): by day one sun lights the city. Building and tree shade comes from a shadow-height map swept once at load from the building heights; on mid and high quality a small real-time shadow map around the rider adds vehicles, people and street furniture. Sky and sky lighting are procedural.

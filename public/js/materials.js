@@ -184,6 +184,9 @@ export function pavementMaterial() {
   const alb = base.mul(mix(float(.95), mix(.66, .52, pud), U.wetS)), nx = joint.oneMinus().mul(fade).mul(.35), nxz = fine.rg.sub(.5).mul(.35).add(nx.mul(f.sub(.5))).mul(pud.mul(.9).oneMinus());
   m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, 1, nxz.y)))); wetSurface(m, alb, nxz, pud, mix(mix(.5, .9, soft), .34, pud), soft.mul(-.8).add(.8)); return m;
 }
+export function pathMaterial() { // coloured asphalt of the bicycle paths
+  const m = std({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), p = positionWorld.xz, a = texture(TEX.asphalt, p.mul(.55)).rgb, n = texture(TEX.noise, p.mul(.07)).rgb, c = attribute('color', 'vec3');
+  const alb = c.mul(a.b.mul(.5).add(.72)).mul(n.b.mul(.28).add(.86)).mul(mix(1.12, .72, U.wetS)), nxz = a.rg.mul(2).sub(1).mul(.7); m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, 1.2, nxz.y)))); wetSurface(m, alb, nxz, n.r.mul(.2), float(.5), .55); return m; }
 export function curbMaterial() { // uv.x = metres along, uv.y = kind: 0 plain, 1 blue/white, 2 red/white
   const m = std({ roughness: .4 }), k = uv().y, s = step(.5, fract(uv().x.mul(.5))), nr = texture(TEX.noise, positionWorld.xz.mul(.2)).rgb;
   const paint = mix(vec3(.62), select(k.greaterThan(1.5), vec3(.42, .04, .03), vec3(.03, .12, .42)), s), alb = select(k.greaterThan(.5), paint, vec3(.33, .32, .3)).mul(nr.b.mul(.7).add(.5)).mul(smoothstep(.25, .5, nr.r.add(nr.g).mul(.5)).mul(.4).add(.6));
