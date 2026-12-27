@@ -85,7 +85,9 @@ kbd{font:700 14px Heebo;background:rgba(255,255,255,.14);border-radius:6px;paddi
 @media(orientation:landscape){#inside{justify-content:flex-start;align-items:center}.sheet{margin-inline-start:calc(28px + var(--r));border-radius:22px;padding-bottom:16px;width:min(400px,40vw)}}
 @media(max-height:520px) and (orientation:landscape){.touch #toast{bottom:calc(120px + var(--b))}#inside{align-items:stretch}.sheet{margin:0;border-radius:0;width:330px}}
 .adm{display:inline-flex;align-items:center;gap:10px;min-height:44px}.adm input{width:24px;height:24px;accent-color:var(--teal);flex:none}
-#menu>*{flex-shrink:0}
+#menu>*{flex-shrink:0}.day #menu{background:linear-gradient(to top,rgba(8,14,26,.9),rgba(8,14,26,.62) 60%,rgba(8,14,26,.38))}.day #menu h1,.day #menu p{text-shadow:0 2px 14px rgba(0,0,0,.55)}@media(orientation:portrait) and (max-height:780px){#menu #blurb{display:none}#menu h1{font-size:38px;margin-bottom:10px}}
+@media(orientation:portrait) and (max-height:680px){#menu h1{display:none}}.tod{display:flex;align-items:center;gap:14px;margin-bottom:12px;max-width:560px}.tod>*{margin:0!important}.tod #rideN{flex:1}.tod .chips{flex:none}
+.day #speed,.day #street{text-shadow:0 1px 5px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.6)}
 #pads{display:none}.touch #pads{display:block}
 #pad{position:absolute;left:0;bottom:0;width:52%;height:46%;pointer-events:none}[data-mode=play] #pad{pointer-events:auto}
 #slider{position:absolute;left:calc(112px + var(--l));bottom:calc(44px + var(--b));transform:translateX(-50%);width:176px;height:64px;border-radius:32px;background:rgba(11,17,27,.5);box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}#knob{position:absolute;left:58px;top:2px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.88)}#slider:before,#slider:after{content:"";position:absolute;top:25px;border:7px solid transparent}#slider:before{left:10px;border-right-color:#fff;border-left:0}#slider:after{right:10px;border-left-color:#fff;border-right:0}
@@ -123,17 +125,17 @@ kbd{font:700 14px Heebo;background:rgba(255,255,255,.14);border-radius:6px;paddi
 </div>
 <div id="inside" inert><div class="sheet"><div id="inN"></div><div id="inT" role="status"></div><div id="inB"></div><button id="inX">לרדת בלי למסור</button></div></div>
 <div id="menu">
-  <h1>משמרת לילה</h1>
+  <h1 class="ttl">משמרת לילה</h1>
   <p id="blurb"></p>
   <div class="chips" role="group" aria-label="עיר"><button data-city="tlv">תל אביב</button><button data-city="jlm">ירושלים</button><button data-city="hfa">חיפה</button><button data-city="ksb">כפר סבא</button></div>
   <div class="chips rides" role="group" aria-label="כלי רכב"><button data-ride="bike"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="9" cy="22" r="6"/><circle cx="31" cy="22" r="6"/><path d="M9 22l6-11h11l5 11M15 11l5 11 6-11M12 8h5M26 11l-2-4h5"/></svg><span>אופניים</span></button><button data-ride="ebike"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="9" cy="22" r="6"/><circle cx="31" cy="22" r="6"/><path d="M9 22l6-11h11l5 11M15 11l5 11M12 8h5M26 11l-2-4h5"/><path d="M22 10l-3 5h4l-3 5" stroke-width="2.6"/></svg><span>אופניים חשמליים</span></button><button data-ride="kick"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="8" cy="25" r="3"/><circle cx="32" cy="25" r="3"/><path d="M11 24h15L31 5M26 5h8M32 22l-2-9"/></svg><span>קורקינט חשמלי</span></button><button data-ride="scooter"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="9" cy="23" r="5"/><circle cx="32" cy="23" r="5"/><path d="M14 23h11l3-15h4M5 17c2-4 12-5 14 0l1 6M4 6h9v8H4zM28 8l4 13"/></svg><span>קטנוע</span></button><button data-ride="moto"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="8" cy="22" r="6"/><circle cx="32" cy="22" r="6"/><path d="M8 22l7-8h9l8 8M15 14l-5-3H5M24 14l-2-6h5M14 22h9l2-8"/></svg><span>אופנוע</span></button><button data-ride="car"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="11" cy="22" r="4"/><circle cx="30" cy="22" r="4"/><path d="M7 22H3v-6l6-2 4-6h13l6 7 5 1v6h-3M15 22h11M9 14h23M20 8v6"/></svg><span>רכב</span></button></div>
-  <div id="rideN" role="status"></div>
+  <div class="tod"><div id="rideN" role="status"></div><div class="chips" role="group" aria-label="שעה"><button data-time="day">יום</button><button data-time="night">לילה</button></div></div>
   <div class="row"><button id="go" disabled>יוצאים לדרך</button><button id="film" class="sec">מצלמה קולנועית 9:16</button></div>
   <div class="row opts"><label>איכות תמונה <select id="q"><option value="high">גבוהה</option><option value="mid">מאוזנת</option><option value="low">נמוכה</option></select></label><label class="adm"><input type="checkbox" id="adm"> מצב בדיקות (בלי קנסות, כסף בלי הגבלה)</label><button id="mute2">השתקה / הפעלת קול</button><span class="keys"><kbd>W A S D</kbd> נהיגה, <kbd>רווח</kbd> בלם, <kbd>H</kbd> צופר, <kbd>Q</kbd> מבט לאחור, <kbd>C</kbd> מצלמה, <kbd>R</kbd> חזרה לכביש</span></div>
   <div id="osm">מפה: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">תורמי OpenStreetMap</a>. חנויות ומותגים בדויים.</div>
 </div>
 <div id="slow"><span>המשחק רץ לאט במכשיר הזה.</span><button id="slowB">הורדת איכות</button><button id="slowX">לא עכשיו</button></div>
-<div id="load"><b>משמרת לילה</b><div id="track"><div id="bar"></div></div><div id="loadT">טוענים</div><div id="err"></div></div>
+<div id="load"><b class="ttl">משמרת לילה</b><div id="track"><div id="bar"></div></div><div id="loadT">טוענים</div><div id="err"></div></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

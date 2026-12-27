@@ -76,6 +76,16 @@ export class World {
     for (let i = 0; i < this.doors.length; i++) if (i % 3 == 0) dab(this.doors[i][0], this.doors[i][1], 5, [255, 220, 170], .3);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; this.fieldTex = t; return t;
   }
+  // For every spot in the city: the height below which the sun is hidden by a building, plus tree-crown shade on the ground.
+  // One sweep across the height map in the sun's direction, so shadows cost a single texture read at run time.
+  buildShade(size) {
+    const [x0, z0, x1, z1] = this.b, k = size / Math.max(x1 - x0, z1 - z0), W = Math.round((x1 - x0) * k), H = Math.round((z1 - z0) * k), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }), S = M.SUN, hz = Math.hypot(S[0], S[2]); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    for (const b of this.map.blds) { const v = Math.min(255, (3.8 + (b.f - 1) * 3.1 + 1.05) / 80 * 255) | 0; g.fillStyle = g.strokeStyle = `rgb(${v},0,0)`; g.beginPath(); for (let i = 0; i < b.p.length; i += 2) g.lineTo((b.p[i] / 10 - x0) * k, (b.p[i + 1] / 10 - z0) * k); g.closePath(); g.fill(); g.lineWidth = .8; g.stroke(); }
+    const I = g.getImageData(0, 0, W, H).data, A = new Float32Array(W * H); for (let i = 0; i < A.length; i++) A[i] = I[i * 4] / 255 * 80; const r = S[0] / S[2], drop = Math.hypot(1, r) / k * S[1] / hz; // sun has +z: walk rows from the sunny edge
+    for (let j = H - 2; j >= 0; j--) for (let i = 0; i < W; i++) { const u = i + r, a = Math.floor(u), t = u - a, o = (j + 1) * W, p = a >= 0 && a < W - 1 ? A[o + a] * (1 - t) + A[o + a + 1] * t : 0, v = p - drop; if (v > A[j * W + i]) A[j * W + i] = v; }
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const T = this.map.trees; for (let i = 0; i < T.length; i += 4) { const s = (T[i + 3] ? 1.12 : .82) * (.8 + ((T[i + 2] * 97) % 1) * .42), h = 4.9 * s, x = (T[i] - S[0] / S[1] * h - x0) * k, z = (T[i + 1] - S[2] / S[1] * h - z0) * k, R = 3.5 * s * k, q = g.createRadialGradient(x, z, R * .25, x, z, R); q.addColorStop(0, 'rgba(0,225,0,1)'); q.addColorStop(.7, 'rgba(0,205,0,.85)'); q.addColorStop(1, 'rgba(0,160,0,0)'); g.fillStyle = q; g.fillRect(x - R, z - R, R * 2, R * 2); }
+    const G = g.getImageData(0, 0, W, H).data, D = new Uint8Array(W * H * 4); for (let i = 0; i < A.length; i++) { D[i * 4] = Math.min(255, A[i] / 80 * 255); D[i * 4 + 1] = G[i * 4 + 1]; D[i * 4 + 3] = 255; } const t = new THREE.DataTexture(D, W, H); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+  }
   planLamps() { const L = this.map.lamps; this.lamps = []; for (let i = 0; i < L.length; i += 4) { const n = this.nearest(L[i], L[i + 1]); this.lamps.push({ x: L[i], z: L[i + 1], nx: L[i + 2], nz: L[i + 3], c: n ? n.e.c : 'r' }); } }
 
   buildGround() {
@@ -150,7 +160,7 @@ export class World {
     const CO = [[.75, .12, .1], [.08, .35, .3], [.1, .2, .5], [.8, .55, .12], [.2, .2, .22]];
     for (const s of q.s) { const t = [s.nz, -s.nx], nn = [s.nx, s.nz], O = (a, y, d) => [s.x + t[0] * a + nn[0] * d, y, s.z + t[1] * a + nn[1] * d], w = s.w / 2 + .2; if (this.sample(s.x + s.nx * 2, s.z + s.nz * 2).pd < .6) continue; if (s.awn) { const c = [...CO[s.id % 5], 1]; m.quad(O(-w, 2.55, 1.5), O(w, 2.55, 1.5), O(w, 3, .1), O(-w, 3, .1), c, 6); m.quad(O(-w, 2.3, 1.5), O(w, 2.3, 1.5), O(w, 2.55, 1.5), O(-w, 2.55, 1.5), c, 6); }
       if (s.id < REST.length && this.sample(s.x + s.nx * 3, s.z + s.nz * 3).pd > .9) for (const a of [-w * .5, w * .5]) { m.tube([O(a, .14, 1.6), O(a, .86, 1.6)], [.04, .04], 5, dark); m.box(O(a, .86, 1.3), t, nn, .62, .04, .62, [.45, .28, .16, 1]); for (const e of [-.62, .62]) { m.box(O(a + e, .55, 1.42), t, nn, .38, .05, .38, [.55, .2, .14, 1]); m.box(O(a + e * 1.28, .55, 1.42), t, nn, .05, .45, .38, [.55, .2, .14, 1]); for (const [g, h] of [[-.15, 1.46], [.15, 1.76]]) m.box(O(a + e + g, .14, h), t, nn, .03, .42, .03, dark, { b: false }); } } }
-    const o = new THREE.Mesh(m.geo(), this.propMat); if (!this.Q.high) o.layers.set(1); this.root.add(o); return o;
+    const o = new THREE.Mesh(m.geo(), this.propMat); o.receiveShadow = M.DAY; o.castShadow = M.DAY && !!this.Q.high; if (!this.Q.high) o.layers.set(1); this.root.add(o); return o;
   }
 
   buildBarriers() { // visible roadworks wherever a street leaves the map, so there is never an invisible wall
@@ -216,9 +226,9 @@ export class World {
     if (force) { for (const [, c] of this.want) c.det = this.detail(c); this.want = []; }
   }
   update(dt, cam) { this.time += dt; if (this.want?.length && !(this.fr = (this.fr | 0) + 1 & 3)) { const [, c] = this.want.shift(); if (!c.det) c.det = this.detail(c); }
-    this.sky.position.copy(cam.position); const g = this.gl; g.begin(); for (const l of this.gLamps) { const c = LAMP[l.c], k = 1 / 255 * .8; g.add1(l.x + l.nx * 1.8, LAMP_H + .3, l.z + l.nz * 1.8, 1.9, c[0] * k, c[1] * k * .92, c[2] * k * .8); }
+    this.sky.position.copy(cam.position); const g = this.gl; g.begin(); if (!M.DAY) for (const l of this.gLamps) { const c = LAMP[l.c], k = 1 / 255 * .8; g.add1(l.x + l.nx * 1.8, LAMP_H + .3, l.z + l.nz * 1.8, 1.9, c[0] * k, c[1] * k * .92, c[2] * k * .8); }
     for (const s of this.nSigs) { const ph = this.phase(s.n, s.ph), y = [2.78, 3.09, 3.4][ph], C = [[.05, 1, .45], [1, .6, .05], [1, .06, .03]][ph]; const fx = -s.dx, fz = -s.dz, x = s.x + fx * .25, z = s.z + fz * .25; if ((cam.position.x - x) * fx + (cam.position.z - z) * fz < 0) continue; g.add1(x, y, z, .62, C[0] * 3, C[1] * 3, C[2] * 3); }
-    if (this.axis) { for (const [x, z] of this.axis) g.add1(x, 1.1, z, .75, 1, .72, .35); g.add1(-163, 25, 308, 11, .3, .2, .06); }
+    if (this.axis && !M.DAY) { for (const [x, z] of this.axis) g.add1(x, 1.1, z, .75, 1, .72, .35); g.add1(-163, 25, 308, 11, .3, .2, .06); }
     if (this.fount && cam.position.x ** 2 + cam.position.z ** 2 < 40000) for (let k = 0; k < 14; k++) { const a = k * .449 + this.time * .15, p = (this.time * .9 + k * .37) % 1, q = k % 2; g.add1(Math.cos(a) * (6.6 - p * 1.6), .5 + Math.sin(p * 3.14) * 3, Math.sin(a) * (6.6 - p * 1.6), .55, q ? .5 : .15, q ? .3 : .32, q ? .15 : .5); }
     if (this.time % 1.1 < .6) for (const [x, z] of this.barL) if ((x - cam.position.x) ** 2 + (z - cam.position.z) ** 2 < 22500) g.add1(x, 1.25, z, .9, 1.6, .7, .08);
     this.extra?.(g); g.end(); }

@@ -12,6 +12,8 @@ Phone (P or the teal button): pick orders, carry several at once, buy upgrades. 
 
 Test mode (menu checkbox, on by default for now, `tlv-admin` in localStorage): no fines, purchases are free, real balance untouched.
 
+Day and night (menu buttons, `?time=day`, `tlv-time`): by day one sun lights the city. Building and tree shade comes from a shadow-height map swept once at load from the building heights; on mid and high quality a small real-time shadow map around the rider adds vehicles, people and street furniture. Sky and sky lighting are procedural.
+
 Streets: traced centre lines are smoothed (up to 0.8 m) so paint and lanes bend evenly; parked cars stand in painted bays, whose positions are invented. Traffic rules: marked lanes (two each way on main roads, two on one-way arterials), lane choice by turn, indicators, stop signs, 28 s signals, people crossing on crossings only. The player is fined for red lights, speeding, pavements, wrong way, oncoming lane and rolling stop signs. Lane counts, stop signs and priorities are estimated from street class, not surveyed.
 
 ## What is real and what is estimated

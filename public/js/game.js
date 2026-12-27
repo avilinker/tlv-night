@@ -2,6 +2,7 @@
 import { REST, SHOPS } from './textures.js';
 import { LIMIT } from './traffic.js';
 import { SPEC } from './vehicles.js';
+import * as M from './materials.js';
 const $ = i => document.getElementById(i), cl = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)];
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const FINES = { red: ['מעבר ברמזור אדום', 100], speed: ['נהיגה במהירות מופרזת', 75], walk: ['רכיבה על המדרכה', 50], ped: ['סיכון הולכי רגל', 80], mall: ['נסיעה במדרחוב', 60], wrong: ['נסיעה נגד כיוון התנועה', 100], side: ['נסיעה בנתיב הנגדי', 60], stop: ['אי עצירה בתמרור עצור', 60] };
@@ -25,7 +26,7 @@ const mmss = t => { t = Math.max(0, Math.ceil(t)); return `${t / 60 | 0}:${Strin
 
 export class Game {
   constructor(world, player, traffic, snd) {
-    Object.assign(this, { w: world, p: player, t: traffic, s: snd }); this.cd = {}; this.path = []; this.clock = 22 * 60; this.mm = $('mini').getContext('2d'); this.offers = []; this.jobs = []; this.cur = null; this.nid = 1; this.tab = 'orders';
+    Object.assign(this, { w: world, p: player, t: traffic, s: snd }); this.cd = {}; this.path = []; this.clock = (M.DAY ? 11 : 22) * 60; this.mm = $('mini').getContext('2d'); this.offers = []; this.jobs = []; this.cur = null; this.nid = 1; this.tab = 'orders';
     let d = {}; try { d = JSON.parse(localStorage.getItem('tlv-save') || '{}') || {}; } catch { } this.money = Number.isFinite(d.money) ? d.money : 0; this.done = d.done | 0; this.stars = Array.isArray(d.stars) ? d.stars.filter(Number.isFinite).slice(-40) : []; this.up = {}; for (const i of STORE) this.up[i.id] = cl((d.up || {})[i.id] | 0, 0, i.lv.length); this.owned = new Set(['teal', ...(Array.isArray(d.owned) ? d.owned : [])]); this.paint = this.owned.has(d.paint) ? d.paint : 'teal';
     this.rest = world.shops.filter(s => s.id < REST.length && s.on).map(s => ({ ...s, n: world.nearest(s.x, s.z) })).filter(s => s.n && s.n.d < 16);
     player.onCrash = f => { snd.crash(); if (f > 5) this.toast('זהירות, המשלוח נחבט', 'bad'); const k = this.up.pad ? 1.1 : 2.2; for (const j of this.jobs) if (j.phase == 'drop') j.cargo = Math.max(0, j.cargo - f * k * (player.sp.car ? .55 : 1)); navigator.vibrate?.(f > 5 ? 120 : 40); }; player.onEnd = () => { if (!(this.cd.end > 0)) { this.cd.end = 5; this.toast('הרחוב חסום, מסתובבים כאן'); } }; player.onPed = () => { player.pedT = 2; player.v *= .25; player.shake = .5; this.fine('ped'); };
@@ -38,7 +39,7 @@ export class Game {
   get cap() { return CAP[this.p.kind] + this.up.box; }
   tune(sp) { const u = this.up, k = 1 + u.engine * .06; return { ...sp, max: sp.max * k, acc: sp.acc * (1 + u.engine * .08), br: sp.br * (1 + u.brakes * .18), turn: sp.turn * (1 + u.tires * .07), light: sp.light * (1 + u.lamp * .8), ref: sp.ref, col: PAINTS.find(p => p[0] == this.paint)[3] }; }
   curb(x, z) { const n = this.w.nearest(x, z, 2); if (!n) return null; const e = n.e, lo = this.w.nodes[e.a].e.length < 2 ? 18 : 0, hi = e.len - (this.w.nodes[e.b].e.length < 2 ? 18 : 0); if (n.s < lo || n.s > hi) { const q = this.w.at(e, n.s = hi > lo ? cl(n.s, lo, hi) : e.len / 2); n.x = q[0]; n.z = q[1]; n.dx = q[2]; n.dz = q[3]; } const sd = Math.sign(-(n.dz) * (x - n.x) + n.dx * (z - n.z)) || 1, o = n.e.w - 1.2; return { x: n.x - n.dz * sd * o, z: n.z + n.dx * sd * o, e: n.e, s: n.s }; }
-  start() { this.on = true; this.clock = 22 * 60; this.offers = []; this.jobs = []; this.cur = null; this.path = []; this.nt = 0; for (let i = 0; i < 5; i++) this.addOffer(); this.hud(true); this.focus(null); this.phone(true); }
+  start() { this.on = true; this.clock = (M.DAY ? 11 : 22) * 60; this.offers = []; this.jobs = []; this.cur = null; this.path = []; this.nt = 0; for (let i = 0; i < 5; i++) this.addOffer(); this.hud(true); this.focus(null); this.phone(true); }
 
   /* ---- offers ---- */
   addOffer() {
