@@ -136,9 +136,9 @@ function wetSurface(m, alb, nxz, puddle, rough, gain) {
 const sdf = () => texture(TEX.sdf, mapUV(positionWorld.xz)).rgb.mul(255).sub(128).div(10);
 export function asphaltMaterial() {
   const m = std({}), p = positionWorld.xz, a = texture(TEX.asphalt, p.mul(.31)).rgb, big = texture(TEX.asphalt, p.mul(.023)).b, n = texture(TEX.noise, p.mul(.019)).rgb, n2 = texture(TEX.noise, p.mul(.0063)).b, d = sdf().r.negate();
-  const gut = smoothstep(1.1, 0, d).mul(.24), pud = smoothstep(.56, .7, n.b.mul(.6).add(n2.mul(.4)).add(gut).add(n.g.mul(.07))).mul(U.wet).toVar();
-  const seam = smoothstep(.05, .02, abs(fract(p.x.mul(.037).add(p.y.mul(.021)).add(n.b.mul(.15))).sub(.5).mul(20)).mul(.05)); // tar seams
-  const alb = vec3(.105, .108, .118).mul(a.b.mul(1.1).add(.25)).mul(big.mul(.7).add(.6)).mul(mix(1, .5, pud)).mul(seam.mul(-.45).add(1));
+  const gut = smoothstep(.9, 0, d).mul(.3), pud = smoothstep(.68, .8, n.b.mul(.6).add(n2.mul(.4)).add(gut).add(n.g.mul(.07))).mul(U.wet).toVar();
+  const lane = smoothstep(.2, 2.2, d).mul(.12).add(.88); // slightly dirtier towards the kerb
+  const alb = vec3(.074, .077, .084).mul(a.b.mul(.55).add(.68)).mul(big.mul(.16).add(.9)).mul(lane).mul(mix(1, .8, pud));
   const nxz = a.rg.mul(2).sub(1).mul(mix(1, .07, pud));
   m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, 1.15, nxz.y)))); wetSurface(m, alb, nxz, pud, mix(.5, .34, pud), 1); return m;
 }
@@ -148,10 +148,10 @@ export function pavementMaterial() {
   const jx = smoothstep(0, .05, min(f.x, f.x.oneMinus())), jy = smoothstep(0, .05, min(f.y, f.y.oneMinus())), joint = jx.mul(jy), fade = smoothstep(28, 8, length(cameraPosition.sub(positionWorld)));
   const n = texture(TEX.noise, p.mul(.027)).rgb, c = texture(TEX.concreteC, p.mul(.5)).r, fine = texture(TEX.noise, p.mul(.41)).rgb;
   const yard = smoothstep(5.2, 5.8, d.add(n.b.sub(.5).mul(.4))), tone = hash(cell).mul(.16).add(.9);
-  const pave = vec3(.34, .325, .3).mul(tone).mul(mix(1, joint.mul(.6).add(.4), fade)), soil = mix(vec3(.19, .175, .155), vec3(.05, .075, .03), smoothstep(.5, .62, n.g.mul(.3).add(n.b.mul(.7)))), grass = mix(vec3(.035, .06, .02), vec3(.075, .11, .035), fine.g).mul(fine.r.add(.4));
-  const base = mix(mix(pave, soil, yard), grass, smoothstep(.45, .6, gr)).mul(c.mul(.9).add(.3)).mul(smoothstep(-.4, 1.6, bd).mul(.55).add(.45)).mul(n.r.mul(.35).add(.75));
-  const soft = max(yard.mul(.8), smoothstep(.45, .6, gr)), pud = smoothstep(.6, .72, n.b.add(n.g.mul(.08))).mul(soft.oneMinus()).mul(U.wet);
-  const alb = base.mul(mix(.62, .4, pud)), nx = joint.oneMinus().mul(fade).mul(.35), nxz = fine.rg.sub(.5).mul(.35).add(nx.mul(f.sub(.5))).mul(pud.mul(.9).oneMinus());
+  const pave = vec3(.46, .44, .4).mul(tone).mul(mix(1, joint.mul(.6).add(.4), fade)), soil = mix(vec3(.27, .255, .23), vec3(.2, .2, .165), smoothstep(.3, .8, n.b)).mul(mix(1, joint.mul(.4).add(.6), fade)), grass = mix(vec3(.035, .06, .02), vec3(.075, .11, .035), fine.g).mul(fine.r.add(.4));
+  const base = mix(mix(pave, soil, yard), grass, smoothstep(.45, .6, gr)).mul(c.mul(.4).add(.62)).mul(smoothstep(-.4, 1.6, bd).mul(.45).add(.55)).mul(n.r.mul(.12).add(.9));
+  const soft = max(yard.mul(.8), smoothstep(.45, .6, gr)), pud = smoothstep(.74, .84, n.b.add(n.g.mul(.08))).mul(soft.oneMinus()).mul(U.wet);
+  const alb = base.mul(mix(.66, .52, pud)), nx = joint.oneMinus().mul(fade).mul(.35), nxz = fine.rg.sub(.5).mul(.35).add(nx.mul(f.sub(.5))).mul(pud.mul(.9).oneMinus());
   m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, 1, nxz.y)))); wetSurface(m, alb, nxz, pud, mix(mix(.5, .9, soft), .34, pud), soft.mul(-.8).add(.8)); return m;
 }
 export function curbMaterial() { // uv.x = metres along, uv.y = kind: 0 plain, 1 blue/white, 2 red/white
