@@ -1,8 +1,8 @@
 import sys,json;sys.path.insert(0,'/tmp/map')
 C=sys.argv[1]
-from cities import R as RR,ORIGIN
+from cities import R as RR,ORIGIN,RB
 import roads
-off=json.load(open('off.json'));roads.R=RR[C];roads.OFF=off
+off=json.load(open('off.json'));roads.R=RR[C];roads.OFF=off;OFF0=off
 import cv2,numpy as np,json,math
 from scipy import ndimage as nd
 from skimage.graph import MCP_Geometric
@@ -15,7 +15,7 @@ F=np.load('F.npy');L=np.load('L.npy');Fl=np.load('Fl.npy');H,W=Fl.shape
 o_=ORIGIN[C];CX,CY=off[o_[0]][0]+o_[1],off[o_[0]][1]+o_[2]   # Dizengoff Square = world origin
 def w2(p): return ((p[0]-CX)*K,(p[1]-CY)*K)   # x east, z south
 # --- centre lines
-rd=np.isin(Fl,[4,5,7]); rd=nd.binary_closing(rd,iterations=7 if C=='ksb' else 3)   # Kfar Saba: bridge the Weizmann median, drawn as two carriageways
+rd=np.isin(Fl,[4,5,7]); rd=nd.binary_closing(rd,iterations=7 if C in('ksb','rnn','bsv') else 3)   # Kfar Saba: bridge the Weizmann median, drawn as two carriageways
 dt=nd.distance_transform_edt(rd)
 cost=np.where(rd,1+6/(1+dt),14.0); cost[np.isin(Fl,[1,14])]=45
 roads=[]
@@ -28,7 +28,7 @@ for n,c,o,P in parse():
         off=np.abs((xx-A[0])*dy-(yy-A[1])*dx)/LL
         m=MCP_Geometric(cost[y0:y1,x0:x1]*(1+(off/(7+LL*.05))**3));cl=lambda p:(int(min(max(p[1]-y0,0),y1-y0-1)),int(min(max(p[0]-x0,0),x1-x0-1)))
         m.find_costs([cl(A)],[cl(B)]);t=m.traceback(cl(B))
-        if C=='ksb' and c=='m': t=[(A[1]-y0+(B[1]-A[1])*k/40,A[0]-x0+(B[0]-A[0])*k/40) for k in range(41)]   # dual carriageway: keep the digitised axis
+        if C in('ksb','rnn','bsv') and c=='m': t=[(A[1]-y0+(B[1]-A[1])*k/40,A[0]-x0+(B[0]-A[0])*k/40) for k in range(41)]   # dual carriageway: keep the digitised axis
         line+=[(q[1]+x0,q[0]+y0) for q in t]
     a=np.array(line,float)
     # smooth
@@ -92,6 +92,13 @@ for r in roads:
         if a!=b:
             Lr=g.length;n=8;ss=np.linspace(s1,s0+Lr,n)
             edges.append(dict(a=a,b=b,n=r['n'],c='m',o=1,g=LineString([g.interpolate(s%Lr).coords[0] for s in ss])))
+# roundabouts: the junction nearest to each marked circle; the road there widens to a disc
+rb={}
+for t in RB.get(C,'').split():
+    x,y=map(float,t[1:].split(','));q=np.array(w2((x+OFF0[t[0]][0],y+OFF0[t[0]][1])));d=np.hypot(*(nodes-q).T);j=int(d.argmin())
+    if d[j]<28 and sum((e['a']==j)+(e['b']==j) for e in edges)>=3: rb[j]=13.2
+    else: print('roundabout skipped',t,round(d[j],1))
+print('roundabouts',len(rb))
 print('roads',len(roads),'nodes',len(nodes),'edges',len(edges),'km',sum(e['g'].length for e in edges)/1000)
 # --- traffic lights by template
 M=cv2.imread('mosaic.png');gm=cv2.cvtColor(M,cv2.COLOR_BGR2GRAY)
@@ -104,7 +111,7 @@ for e in edges: deg[e['a']]=deg.get(e['a'],0)+1;deg[e['b']]=deg.get(e['b'],0)+1
 for p in tl:
     d=np.hypot(*(nodes-np.array(p)).T)
     for j in np.argsort(d)[:1]:
-        if d[j]<26 and deg.get(j,0)>=3: sig.add(int(j))
+        if d[j]<26 and deg.get(j,0)>=3 and int(j) not in rb: sig.add(int(j))
 print('signal nodes',len(sig))
 # --- buildings
 bm=(Fl==1)|(Fl==14)
@@ -116,7 +123,7 @@ lb=np.where(nd.binary_dilation(bm),lab[tuple(idx)],0)
 blds=[]
 RW={('p',2):4.3,('m',2):5.8,('m',1):4.2,('s',2):4.9,('s',1):3.9,('r',2):4.0,('r',1):3.4}
 rw=lambda e:RW[(e['c'],e['o'])]
-road_u=unary_union([e['g'].buffer(rw(e)+1.3) for e in edges])
+road_u=unary_union([e['g'].buffer(rw(e)+1.3) for e in edges]+[Point(nodes[j]).buffer(v+2) for j,v in rb.items()])
 for l,sl in enumerate(nd.find_objects(lb),1):
     if sl is None: continue
     y0,x0=max(0,sl[0].start-4),max(0,sl[1].start-4)
@@ -169,7 +176,7 @@ tb=G0[by-6:by+7,bx-6:bx+7]
 r=cv2.matchTemplate(gm,tb,cv2.TM_CCOEFF_NORMED);ys,xs=np.where((r>=.8)&(r==nd.maximum_filter(r,9)))
 bus=[w2((x+6,y+6)) for x,y in zip(xs,ys)];print('bus stops',len(bus))
 B0,B1=w2((4,60));B2,B3=w2((2838,2150))
-road=unary_union([e['g'].buffer(rw(e),quad_segs=5) for e in edges]);road=road.buffer(3,quad_segs=4).buffer(-3,quad_segs=4)
+road=unary_union([e['g'].buffer(rw(e),quad_segs=5) for e in edges]+[Point(nodes[j]).buffer(v,quad_segs=10) for j,v in rb.items()]);road=road.buffer(3,quad_segs=4).buffer(-3,quad_segs=4)
 road=road.simplify(.12)
 world=box(B0-60,B1-60,B2+60,B3+60)
 blocks=world.difference(road);blocks=[b for b in blocks.geoms if b.area>14 and not b.buffer(-.7).is_empty]
@@ -192,9 +199,9 @@ for bi,b in enumerate(blds):
     f={'m':rng2.choice([4,4,5,5,6,7]),'s':rng2.choice([3,4,4,5,6]),'r':rng2.choice([3,3,4,4,5]),'x':rng2.choice([2,3,3,4]),'p':rng2.choice([2,3,3,4,5])}[cl]
     if A<90: f=min(f,3)
     if A>2500: f=5
-    ty=rng2.choices([0,1,2],[0,.42,.58] if C=='jlm' else [.12,.8,.08] if C=='ksb' else [.4,.45,.15])[0]     # 0 bauhaus, 1 later apartment block, 2 eclectic
+    ty=rng2.choices([0,1,2],[0,.42,.58] if C=='jlm' else [.12,.8,.08] if C in('ksb','rnn') else [.2,.5,.3] if C=='bsv' else [.4,.45,.15])[0]     # 0 bauhaus, 1 later apartment block, 2 eclectic
     south=A>700 and near.distance(b)<30 and rng2.random()<(.10 if C=='jlm' else .07)
-    if south: f=rng2.randint(8,12) if C=='ksb' else rng2.randint(9,17);ty=1 if C=='jlm' else 3;south=False
+    if south: f=rng2.randint(8,12) if C in('ksb','rnn') else 6 if C=='bsv' else rng2.randint(9,17);ty=1 if C=='jlm' else 3;south=False
     if south and A>420 and rng2.random()<.38: f=rng2.randint(17,33);ty=3
     if south and ty==0 and rng2.random()<.5: ty=2
     # per edge: 0 party wall, 1 side/back, 2 street, 3 shops
@@ -275,7 +282,7 @@ for p in bus:
     a=np.array(g.interpolate(min(g.length,s+1)).coords[0])-np.array(g.interpolate(max(0,s-1)).coords[0]);a/=np.hypot(*a)
     n=np.array([-a[1],a[0]]);n*=1 if (v@n)>0 else -1;q=q+n*(rw(e)+1.5);bsn.append((q[0],q[1],-n[0],-n[1]))
 bsn=dedupe(bsn,12);print('stops kept',len(bsn))
-D=dict(id=C,bounds=[r1(B0),r1(B1),r1(B2),r1(B3)],nodes=[[r1(x),r1(y),1 if i in sig else 0] for i,(x,y) in enumerate(nodes)],
+D=dict(id=C,bounds=[r1(B0),r1(B1),r1(B2),r1(B3)],nodes=[[r1(x),r1(y),1 if i in sig else 0]+([rb[i]] if i in rb else []) for i,(x,y) in enumerate(nodes)],
  edges=[dict(a=int(e['a']),b=int(e['b']),n=e['n'],c=e['c'],o=e['o'],w=rw(e),p=[round(v*10) for xy in e['g'].coords for v in xy]) for e in edges],
  blds=out,blocks=[poly(b) for b in blocks],green=[poly(g)[0] for g in green],lamps=fl(lamps,2),trees=fl(trees,2),cars=fl(cars,2),bus=fl(bsn,2))
 json.dump(D,open(f'/home/claude/tlv-night/public/map-{C}.json','w'),ensure_ascii=False,separators=(',',':'))
