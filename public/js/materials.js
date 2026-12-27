@@ -103,6 +103,11 @@ export function facadeMaterial() {
   m.emissiveNode = emis.add(alb.mul(cityLight(nB)).mul(glass.oneMinus()));
   return m;
 }
+// indoor surfaces: vertex colour x atlas, plaster on walls, tiles on floors, real lights
+export function interiorMaterial() {
+  const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, side: THREE.DoubleSide, alphaTest: .4 }), c = attribute('color', 'vec4'), t = texture(TEX.props, uv()), p = positionWorld, n = N.normalWorldGeometry, up = smoothstep(.9, .95, n.y), wall = smoothstep(.5, .3, abs(n.y)), w = vec2(p.x.add(p.z), p.y), pl = texture(TEX.plasterC, w.mul(.45)).r.mul(.5).add(.55), f = fract(p.xz.mul(2.5)), j = smoothstep(.0, .03, min(min(f.x, f.x.oneMinus()), min(f.y, f.y.oneMinus()))).mul(.45).add(.55), tl = hash(floor(p.xz.mul(2.5))).mul(.14).add(.9), spk = texture(TEX.noise, p.xz.mul(1.7)).r.mul(.5).add(.72);
+  const alb = c.rgb.mul(t.rgb).mul(mix(float(1), pl, wall)).mul(mix(float(1), j.mul(tl).mul(spk), up)); m.colorNode = vec4(alb, t.a); m.roughnessNode = mix(float(.72), .28, up); m.emissiveNode = c.rgb.mul(t.rgb).mul(c.a.oneMinus()).mul(1.5); m.fog = false; return m;
+}
 // vertex-coloured props with an atlas (balconies, AC units, awnings, benches...)
 export function propMaterial(o = {}) {
   const m = std({ alphaTest: o.solid ? 0 : .5, side: THREE.DoubleSide, roughness: .75, ...o.p }), c = attribute('color', 'vec4'), t = texture(TEX.props, uv());
