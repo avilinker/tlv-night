@@ -85,6 +85,10 @@ kbd{font:700 14px Heebo;background:rgba(255,255,255,.14);border-radius:6px;paddi
 @media(orientation:landscape){#inside{justify-content:flex-start;align-items:center}.sheet{margin-inline-start:calc(28px + var(--r));border-radius:22px;padding-bottom:16px;width:min(400px,40vw)}}
 @media(max-height:520px) and (orientation:landscape){.touch #toast{bottom:calc(120px + var(--b))}#inside{align-items:stretch}.sheet{margin:0;border-radius:0;width:330px}}
 .adm{display:inline-flex;align-items:center;gap:10px;min-height:44px}.adm input{width:24px;height:24px;accent-color:var(--teal);flex:none}
+#fuelW{width:92px;font:700 13px Heebo;color:var(--dim);direction:rtl;margin-top:6px}#fuelW[hidden]{display:none}#fuelW .line{margin-top:4px;--c:var(--teal)}#fuelW.low{color:var(--red)}#fuelW.low .line{--c:var(--red)}
+.bar2{height:9px;border-radius:5px;background:#e3ddcf;overflow:hidden;margin:8px 0 6px}.bar2 i{display:block;height:100%;background:#0c7f71;border-radius:5px}.bar2 .low{background:#c8321e}
+.ocard.urg{box-shadow:inset 0 0 0 2.5px #e2571c}.tag.hot{background:#ffd9c7;color:#8c2a05;font-weight:700}.tabs button{padding:0 2px}.paints canvas{width:34px;height:34px}
+.rides button.locked{opacity:.55}.rides button.locked span::after{content:attr(data-l);display:block;font-size:12px;color:var(--amber)}
 #menu>*{flex-shrink:0}.day #menu{background:linear-gradient(to top,rgba(8,14,26,.9),rgba(8,14,26,.62) 60%,rgba(8,14,26,.38))}.day #menu h1,.day #menu p{text-shadow:0 2px 14px rgba(0,0,0,.55)}@media(orientation:portrait) and (max-height:780px){#menu #blurb{display:none}#menu h1{font-size:38px;margin-bottom:10px}}
 @media(orientation:portrait) and (max-height:680px){#menu h1{display:none}}.tod{display:flex;align-items:center;gap:14px;margin-bottom:12px;max-width:560px}.tod>*{margin:0!important}.tod #rideN{flex:1}.tod .chips{flex:none}
 .day #speed,.day #street{text-shadow:0 1px 5px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.6)}
@@ -112,7 +116,7 @@ kbd{font:700 14px Heebo;background:rgba(255,255,255,.14);border-radius:6px;paddi
   <div id="stats" class="pane num"><span>קופה</span><b id="money">0 ₪</b><span>דירוג</span><b id="stars">5.0</b><span>משלוחים</span><b id="done" class="x">0</b><span>שעה</span><b id="clock">22:00</b></div>
   <div id="btns"><button id="cineB" aria-label="מצלמה קולנועית"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="11" rx="2"/><path d="M15 11l6-3v9l-6-3"/></svg></button><button id="muteB" aria-label="קול"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="snd" d="M17 9a4 4 0 010 6M19.5 6.5a8 8 0 010 11"/></svg></button><button id="menuB" aria-label="תפריט"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
   <div id="nav"><canvas id="mini" width="368" height="368"></canvas><div id="street"></div></div>
-  <div id="speed"><div><div id="spd" class="num">0</div><small>קמ״ש</small></div><div><div id="lim">50</div><div id="cargoW" style="margin-top:8px">מצב המשלוח<div class="line"><i id="cargo"></i></div></div></div></div>
+  <div id="speed"><div><div id="spd" class="num">0</div><small>קמ״ש</small></div><div><div id="lim">50</div><div id="cargoW" style="margin-top:8px">מצב המשלוח<div class="line"><i id="cargo"></i></div></div><div id="fuelW" hidden><span id="fuelT">דלק</span><div class="line"><i id="fuel"></i></div></div></div></div>
   <button id="phB" aria-label="טלפון: הזמנות וחנות"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><b id="phC" class="num" hidden></b></button>
   <div id="fine"><span>דוח תנועה</span><div id="fineT"></div><div id="fineA"></div></div>
   <div id="toast" role="status"></div>
@@ -120,7 +124,7 @@ kbd{font:700 14px Heebo;background:rgba(255,255,255,.14);border-radius:6px;paddi
 </div>
 <div id="phone" tabindex="-1" role="dialog" aria-label="הטלפון" inert>
   <div class="dev"><div class="bar"><span id="phTime" class="num">22:00</span><b id="phBal" class="num"></b><button id="phX">סגירה</button></div>
-  <div class="tabs" role="tablist"><button role="tab" data-tab="orders">הזמנות</button><button role="tab" data-tab="jobs">אצלי</button><button role="tab" data-tab="store">חנות</button></div>
+  <div class="tabs" role="tablist"><button role="tab" data-tab="orders">הזמנות</button><button role="tab" data-tab="jobs">אצלי</button><button role="tab" data-tab="goals">יעדים</button><button role="tab" data-tab="store">חנות</button></div>
   <div id="phN" role="status"></div><div id="phL"></div></div>
 </div>
 <div id="inside" inert><div class="sheet"><div id="inN"></div><div id="inT" role="status"></div><div id="inB"></div><button id="inX">לרדת בלי למסור</button></div></div>

@@ -209,8 +209,10 @@ export function vehicleMaterial() {
   return m;
 }
 // people: keep the glTF textures but light them like everything else
-export function personMaterial(src, tint) {
-  const m = std({ roughness: Math.max(.45, src.roughness ?? .8), side: src.side, alphaTest: src.alphaTest || (src.transparent ? .4 : 0) }), b = src.map ? texture(src.map, uv(src.map.channel || 0)) : vec4(1), c = N.color(src.color).mul(tint || 1), alb = b.rgb.mul(c);
+export const overTint = () => uniform(new THREE.Vector4(0, 0, 0, 0));
+export function decalMaterial(t) { const m = std({ roughness: .5, alphaTest: .5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), c = texture(t, uv()); m.colorNode = c; m.emissiveNode = c.rgb.mul(cityLight(N.normalWorld)); return m; }
+export function personMaterial(src, tint, over) {
+  const m = std({ roughness: Math.max(.45, src.roughness ?? .8), side: src.side, alphaTest: src.alphaTest || (src.transparent ? .4 : 0) }), b = src.map ? texture(src.map, uv(src.map.channel || 0)) : vec4(1), c = N.color(src.color).mul(tint || 1), a0 = b.rgb.mul(c), alb = over ? mix(a0, over.xyz.mul(dot(a0, vec3(.8)).add(.75)), over.w) : a0;
   m.colorNode = vec4(alb, src.map ? b.a : 1); if (src.normalMap && Q.high) m.normalNode = normalMap(texture(src.normalMap, uv()));
   const V = normalize(cameraPosition.sub(positionWorld)), rim = pow(float(1).sub(max(dot(N.normalWorld, V), 0)), 3); m.emissiveNode = alb.mul(cityLight(N.normalWorld)).mul(1.1).add(fieldAt(positionWorld.xz, 2).mul(rim).mul(.1)); return m;
 }
