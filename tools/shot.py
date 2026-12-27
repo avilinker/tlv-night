@@ -15,7 +15,7 @@ with sync_playwright() as p:
     seen={}
     def log(m):
         t=m.text[:900]
-        if 'GPU stall' in t or 'GL Driver' in t: return
+        if 'GPU stall' in t: return
         seen[t]=seen.get(t,0)+1
         if seen[t]==1: print(m.type,t,flush=True)
     g.on('console',log);g.on('pageerror',lambda e:print('PAGEERR',str(e)[:1200],flush=True))
