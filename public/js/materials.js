@@ -167,16 +167,16 @@ export function barkMaterial() { const m = std({ roughness: .8 }), t = texture(T
 
 /* ---------- vehicles: one draw per model; vertex colour alpha*255 = part id ---------- */
 export function vehicleMaterial() {
-  const m = std({}), c = attribute('color', 'vec4'), id = floor(c.a.mul(255).add(.5)), is = (a, b = a) => step(a - .5, id).mul(step(id, b + .5));
+  const m = std({ side: THREE.DoubleSide }), c = attribute('color', 'vec4'), id = floor(c.a.mul(255).add(.5)), is = (a, b = a) => step(a - .5, id).mul(step(id, b + .5));
   const inst = varying(attribute('itint', 'vec4'));
-  const paint = is(1), glass = is(2), chrome = is(3), head = is(4), tail = is(5), br = is(6), bb = is(7), plate = is(8), sign = is(10), ind = is(11);
+  const paint = is(1), glass = is(2), chrome = is(3), head = is(4), tail = is(5), br = is(6), bb = is(7), plate = is(8), sign = is(10), ind = is(11), cabin = is(12);
   const vc = pow(c.rgb, vec3(2.2)), base = mix(mix(vc, inst.rgb, paint), vec3(.012, .014, .017), glass).toVar();
   m.colorNode = mix(base, vec3(.62, .5, .06), plate); m.metalnessNode = chrome.mul(.9).add(paint.mul(.35)); m.roughnessNode = mix(mix(mix(.75, .22, paint), .05, glass), .2, chrome);
   const L = inst.a, drive = step(.5, L), fl = step(1.5, L).mul(step(0, sin(time.mul(17)))), fl2 = step(1.5, L).mul(step(sin(time.mul(17)), 0));
   const nW = N.normalWorld, V = normalize(cameraPosition.sub(positionWorld)), fr = pow(float(1).sub(max(dot(nW, V), 0)), 4), rd = V.negate().sub(nW.mul(dot(V.negate(), nW).mul(2)));
   const env = fieldAt(positionWorld.xz.add(rd.xz.mul(7)), 2).mul(smoothstep(-.6, .5, rd.y)).mul(.8), gl = max(max(paint.mul(.12), glass.mul(.05)), chrome.mul(.5));
   m.emissiveNode = base.mul(cityLight(nW)).add(env.mul(gl.add(fr.mul(.5).mul(max(paint, glass.mul(.8))))))
-    .add(vec3(1, .93, .8).mul(head).mul(drive).mul(5)).add(vec3(1, .03, .015).mul(tail).mul(drive.mul(2.2).add(.03))).add(vec3(1, .02, .02).mul(br).mul(fl.mul(9).add(.1))).add(vec3(.05, .15, 1).mul(bb).mul(fl2.mul(10).add(.1))).add(vec3(1, .55, .1).mul(sign).mul(1.6)).add(vec3(.5, .15, 0).mul(ind).mul(.1));
+    .add(vec3(1, .93, .8).mul(head).mul(drive).mul(5)).add(vec3(1, .03, .015).mul(tail).mul(drive.mul(2.2).add(.03))).add(vec3(1, .02, .02).mul(br).mul(fl.mul(9).add(.1))).add(vec3(.05, .15, 1).mul(bb).mul(fl2.mul(10).add(.1))).add(vec3(1, .55, .1).mul(sign).mul(1.6)).add(vec3(.5, .15, 0).mul(ind).mul(.1)).add(vec3(1, .88, .66).mul(cabin).mul(c.r).mul(.85));
   return m;
 }
 // people: keep the glTF textures but light them like everything else
