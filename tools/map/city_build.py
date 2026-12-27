@@ -15,7 +15,7 @@ F=np.load('F.npy');L=np.load('L.npy');Fl=np.load('Fl.npy');H,W=Fl.shape
 o_=ORIGIN[C];CX,CY=off[o_[0]][0]+o_[1],off[o_[0]][1]+o_[2]   # Dizengoff Square = world origin
 def w2(p): return ((p[0]-CX)*K,(p[1]-CY)*K)   # x east, z south
 # --- centre lines
-rd=np.isin(Fl,[4,5,7]); rd=nd.binary_closing(rd,iterations=3)
+rd=np.isin(Fl,[4,5,7]); rd=nd.binary_closing(rd,iterations=7 if C=='ksb' else 3)   # Kfar Saba: bridge the Weizmann median, drawn as two carriageways
 dt=nd.distance_transform_edt(rd)
 cost=np.where(rd,1+6/(1+dt),14.0); cost[np.isin(Fl,[1,14])]=45
 roads=[]
@@ -28,6 +28,7 @@ for n,c,o,P in parse():
         off=np.abs((xx-A[0])*dy-(yy-A[1])*dx)/LL
         m=MCP_Geometric(cost[y0:y1,x0:x1]*(1+(off/(7+LL*.05))**3));cl=lambda p:(int(min(max(p[1]-y0,0),y1-y0-1)),int(min(max(p[0]-x0,0),x1-x0-1)))
         m.find_costs([cl(A)],[cl(B)]);t=m.traceback(cl(B))
+        if C=='ksb' and c=='m': t=[(A[1]-y0+(B[1]-A[1])*k/40,A[0]-x0+(B[0]-A[0])*k/40) for k in range(41)]   # dual carriageway: keep the digitised axis
         line+=[(q[1]+x0,q[0]+y0) for q in t]
     a=np.array(line,float)
     # smooth
@@ -191,9 +192,9 @@ for bi,b in enumerate(blds):
     f={'m':rng2.choice([4,4,5,5,6,7]),'s':rng2.choice([3,4,4,5,6]),'r':rng2.choice([3,3,4,4,5]),'x':rng2.choice([2,3,3,4]),'p':rng2.choice([2,3,3,4,5])}[cl]
     if A<90: f=min(f,3)
     if A>2500: f=5
-    ty=rng2.choices([0,1,2],[0,.42,.58] if C=='jlm' else [.4,.45,.15])[0]     # 0 bauhaus, 1 later apartment block, 2 eclectic
+    ty=rng2.choices([0,1,2],[0,.42,.58] if C=='jlm' else [.12,.8,.08] if C=='ksb' else [.4,.45,.15])[0]     # 0 bauhaus, 1 later apartment block, 2 eclectic
     south=A>700 and near.distance(b)<30 and rng2.random()<(.10 if C=='jlm' else .07)
-    if south: f=rng2.randint(9,17);ty=1 if C=='jlm' else 3;south=False
+    if south: f=rng2.randint(8,12) if C=='ksb' else rng2.randint(9,17);ty=1 if C=='jlm' else 3;south=False
     if south and A>420 and rng2.random()<.38: f=rng2.randint(17,33);ty=3
     if south and ty==0 and rng2.random()<.5: ty=2
     # per edge: 0 party wall, 1 side/back, 2 street, 3 shops
