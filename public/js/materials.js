@@ -103,7 +103,7 @@ export function facadeMaterial() {
 export function propMaterial(o = {}) {
   const m = std({ alphaTest: o.solid ? 0 : .5, side: THREE.DoubleSide, roughness: .75, ...o.p }), c = attribute('color', 'vec4'), t = texture(TEX.props, uv());
   const g = texture(TEX.noise, positionWorld.xz.add(positionWorld.y).mul(.13)).b.mul(.55).add(.7), alb = c.rgb.mul(t.rgb).mul(g);
-  m.colorNode = vec4(alb, t.a); m.emissiveNode = alb.mul(cityLight(N.normalWorld)).add(c.rgb.mul(t.rgb).mul(c.a.oneMinus()).mul(2.2)); return m; // colour alpha 0 = self-lit
+  m.colorNode = vec4(alb, t.a); m.emissiveNode = alb.mul(cityLight(N.normalWorld).add(o.solid ? fieldAt(positionWorld.xz, 4).mul(.22).add(vec3(.012, .017, .032)) : vec3(0))).add(c.rgb.mul(t.rgb).mul(c.a.oneMinus()).mul(2.2)); return m; // colour alpha 0 = self-lit
 }
 export function signMaterial() { const m = new THREE.MeshBasicNodeMaterial(), t = texture(TEX.signs, uv()).rgb, fl = attribute('flick', 'float'); const f = select(fl.greaterThan(.93), step(.2, fract(sin(floor(time.mul(11)).add(fl.mul(400))).mul(437.5))), float(1)); m.colorNode = t.mul(t).mul(3.2).add(t.mul(.12)).mul(f.mul(.85).add(.15)); return m; }
 export function cityMat(color, rough = .7, metal = 0, extra) { const m = std({ roughness: rough, metalness: metal }), c = N.color(color); m.colorNode = c; m.emissiveNode = c.mul(cityLight(N.normalWorld)); if (extra) m.emissiveNode = m.emissiveNode.add(extra); return m; }
@@ -120,7 +120,7 @@ function wetSurface(m, alb, nxz, puddle, rough, gain) {
     e = e.add(r.div(taps).mul(F.mul(1.7).add(mix(.06, .16, puddle))).mul(gain));
   } else { // cheap wet look: streaks of the light map towards the viewer
     const dir = normalize(positionWorld.xz.sub(cameraPosition.xz)); let r = vec3(0); for (let i = 1; i < 5; i++) r = r.add(fieldAt(positionWorld.xz.add(dir.mul(i * 5)).add(nxz.mul(3)), 1));
-    e = e.add(r.mul(.17).mul(F.mul(1.3).add(.06)).mul(mix(.6, 1.5, puddle)).mul(gain));
+    e = e.add(r.mul(.085).mul(F.mul(1.1).add(.05)).mul(mix(.6, 1.5, puddle)).mul(gain));
   }
   m.emissiveNode = e; m.roughnessNode = rough;
 }

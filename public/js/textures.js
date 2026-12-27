@@ -61,7 +61,7 @@ export function signAtlas() {
     a.direction = 'rtl'; a.textAlign = 'center'; a.textBaseline = 'middle';
     let f = 78; const font = F[i % 5]; do { f -= 3; a.font = `${font == 'Heebo' ? 900 : font == 'Karantina' ? 700 : 400} ${f * (font == 'Karantina' ? 1.35 : 1)}px "${font}",sans-serif`; } while (a.measureText(t).width > 450);
     if (s == 0) { a.shadowColor = `rgb(${rgb})`; for (const b of [34, 16]) { a.shadowBlur = b; a.strokeStyle = `rgb(${rgb})`; a.lineWidth = 7; a.strokeText(t, x + 256, y + 68); } a.shadowBlur = 0; a.fillStyle = '#0a0a0d'; a.fillText(t, x + 256, y + 68); a.strokeStyle = `rgb(${n.map(v => Math.min(255, v + 110))})`; a.lineWidth = 2.6; a.strokeText(t, x + 256, y + 68); if (i % 2) { a.strokeStyle = `rgba(${rgb},.9)`; a.lineWidth = 3; a.strokeRect(x + 14, y + 12, 484, 104); } }
-    else if (s == 1) { a.fillStyle = i % 2 ? '#fff' : '#0d0b0c'; a.fillText(t, x + 256, y + 68); a.fillStyle = 'rgba(0,0,0,.18)'; a.fillRect(x, y + 116, 512, 12); }
+    else if (s == 1) { a.fillStyle = n[0] * .3 + n[1] * .59 + n[2] * .11 < 125 ? '#fff' : '#0d0b0c'; a.fillText(t, x + 256, y + 68); a.fillStyle = 'rgba(0,0,0,.18)'; a.fillRect(x, y + 116, 512, 12); }
     else { a.shadowColor = `rgb(${rgb})`; a.shadowBlur = 18; a.fillStyle = `rgb(${n.map(v => v * .35 + 165 | 0)})`; a.fillText(t, x + 256, y + 68); a.fillText(t, x + 256, y + 68); }
     a.restore();
   });
