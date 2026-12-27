@@ -2,6 +2,7 @@
 // ~1,500 lamps and ~2,000 shopfronts light the scene without a single real light.
 import * as THREE from 'three';
 import * as N from 'three/tsl';
+import * as HL from './hills.js';
 const { Fn, vec2, vec3, vec4, float, uv, attribute, texture, positionWorld, normalWorldGeometry, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, uniform, mix, smoothstep, step, fract, floor, sin, dot, max, min, abs, pow, exp, length, normalize, clamp, reflector, select, time, screenCoordinate, positionGeometry, instanceIndex, varying, normalMap } = N;
 
 const v3u = () => uniform(new THREE.Vector3());
@@ -81,7 +82,7 @@ export function facadeMaterial() {
   const m = std({}), D = attribute('data', 'vec4'), tint = attribute('color', 'vec3'), GH = float(3.8), FH = float(3.1), BW = float(3.2);
   const seed = floor(D.x.mul(512).add(.5)).div(512).toVar(), type = floor(D.y.add(.5)), flag = floor(D.z.add(.5)), top = D.w, u = uv().x, y = uv().y;
   const nW = normalWorldGeometry, T = vec3(nW.z, 0, nW.x.negate());
-  const ground = step(y, GH), fl = select(y.lessThan(GH), float(0), floor(y.sub(GH).div(FH)).add(1));
+  const under = y.lessThan(-.02), ground = step(y, GH), fl = select(y.lessThan(GH), float(0), floor(y.sub(GH).div(FH)).add(1));
   const v = select(y.lessThan(GH), y.div(GH), y.sub(GH).div(FH)), bay = floor(u), cu = fract(u), cv = fract(v);
   const hb = hash3(vec2(bay.add(1.3), seed.mul(91.7))), hc = hash3(vec2(bay.add(seed.mul(57)), fl.add(seed.mul(13.1))));
   const pick = (h, ...a) => { let r = float(a[a.length - 1]); for (let i = a.length - 2; i >= 0; i--) r = select(h.lessThan((i + 1) / a.length), float(a[i]), r); return r; };
@@ -89,7 +90,7 @@ export function facadeMaterial() {
   const street = select(type.greaterThan(2.5), float(9), select(type.greaterThan(1.5), ecl, select(type.greaterThan(.5), later, bauhaus)));
   const side = select(type.greaterThan(2.5), float(9), pick(hb.y, 2, 1, 1, 6, 4, 2, 0)), upper = select(flag.lessThan(.5), float(4), select(flag.lessThan(1.5), side, street));
   const shop = pick(hb.z, 10, 14, 15, 10, 11, 14, 12, 10), low = select(flag.greaterThan(2.5), shop, select(flag.greaterThan(1.5), pick(hb.z, 13, 4, 12, 13, 2, 6), select(flag.greaterThan(.5), pick(hb.z, 4, 2, 4, 6), float(4))));
-  const layer = select(y.greaterThan(top.sub(1.05)), float(4), select(ground.greaterThan(.5), low, upper)).toVar();
+  const layer = select(y.greaterThan(top.sub(1.05)).or(under), float(4), select(ground.greaterThan(.5), low, upper)).toVar();
   const st = vec2(u, float(1).sub(v));
   const A = texture(TEX.facC, st).depth(N.int(layer.add(.5))).toVar(), M = texture(TEX.facN, st).depth(N.int(layer.add(.5))).toVar();
   const wuv = vec2(u.mul(BW), y), pl = texture(TEX.plasterC, wuv.mul(.42)).rgb, pn = texture(TEX.plasterN, wuv.mul(.42)).rgb.mul(2).sub(1), big = texture(TEX.noise, wuv.mul(vec2(.021, .017)).add(seed)).rgb, streak = texture(TEX.noise, wuv.mul(vec2(.11, .006)).add(seed.mul(3))).r;
@@ -223,8 +224,8 @@ export function glowSprites(cap, { flat, map, size = 1 } = {}) {
   const A = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), C = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); for (const a of [A, C]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ipos', A); g.setAttribute('icol', C); g.instanceCount = 0;
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }), P = attribute('ipos', 'vec4'), K = attribute('icol', 'vec4'), t = texture(map, uv()).r;
   let w;
-  if (flat) { const s = sin(K.a), c = N.cos(K.a), l = positionGeometry.xy.mul(vec2(P.w, P.w.mul(1.9))), z = l.y.add(P.w.mul(1.9)); w = vec3(P.x.add(l.x.mul(c)).add(z.mul(s)), P.y, P.z.sub(l.x.mul(s)).add(z.mul(c))); m.polygonOffset = true; m.polygonOffsetFactor = -6; m.polygonOffsetUnits = -6; m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(w, 1)); }
-  else m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(P.xyz, 1)).add(vec4(positionGeometry.xy.mul(P.w).mul(size), .25, 0)));
+  if (flat) { const s = sin(K.a), c = N.cos(K.a), l = positionGeometry.xy.mul(vec2(P.w, P.w.mul(1.9))), z = l.y.add(P.w.mul(1.9)); w = vec3(P.x.add(l.x.mul(c)).add(z.mul(s)), P.y, P.z.sub(l.x.mul(s)).add(z.mul(c))); m.polygonOffset = true; m.polygonOffsetFactor = -6; m.polygonOffsetUnits = -6; m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(HL.lift(w), 1)); }
+  else m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(HL.lift(P.xyz), 1)).add(vec4(positionGeometry.xy.mul(P.w).mul(size), .25, 0)));
   const cw = varying(flat ? w : P.xyz), fade = exp(length(cw.sub(cameraPosition)).mul(-.0065)); m.colorNode = varying(K.rgb).mul(t).mul(fade);
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5; let n = 0;
   mesh.begin = () => { n = 0; }; mesh.add1 = (x, y, z, s, r, gg, b, a = 0) => { if (n >= cap) return; A.array.set([x, y, z, s], n * 4); C.array.set([r, gg, b, a], n * 4); n++; }; mesh.end = () => { g.instanceCount = n; mesh.visible = n > 0; A.needsUpdate = C.needsUpdate = true; };
@@ -238,5 +239,5 @@ export function skyMaterial() {
     const low = exp(h.mul(-6.5)), base = mix(mix(U.mid, U.top, smoothstep(.15, .85, h)), U.hor, low.mul(mix(float(1), az.mul(.75).add(.25), U.glow))), dens = n.mul(.6).add(n2.mul(.28)).add(n3.mul(.12)), cov = U.over.mul(.42), cl = smoothstep(float(.5).sub(cov), float(.72).sub(cov), dens).mul(smoothstep(.02, .16, h)), lit = mix(vec3(1.12, 1.1, 1.06), vec3(1.25, .56, .3), U.glow), shade = mix(lit, U.mid.mul(.55).add(U.up.mul(.95)), max(smoothstep(.6, .86, dens), U.over.mul(.85)));
     return mix(base, shade, cl.mul(.85)).add(vec3(1, .5, .2).mul(pow(s, 5).mul(.55).mul(U.glow))).add(U.sunC.mul(.2).mul(pow(s, 9).mul(.16).add(pow(s, 90).mul(.35)).add(smoothstep(.9994, .9998, s).mul(14)).mul(cl.mul(-.6).add(1))));
   };
-  m.colorNode = dn(night, day); return m;
+  m.flat = true; m.colorNode = dn(night, day); return m;
 }

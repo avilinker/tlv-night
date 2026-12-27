@@ -1,6 +1,7 @@
 // The scooter: arcade bicycle physics, rider model, follow camera and autopilot.
 import * as THREE from 'three';
 import * as M from './materials.js';
+import * as HL from './hills.js';
 import { SPEC } from './vehicles.js';
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export class Player {
@@ -13,7 +14,7 @@ export class Player {
   reset(x, z, a) { this.x = x; this.z = z; this.a = a; this.v = 0; this.f = null; this.sync(0); }
   update(dt) {
     this.pedT = Math.max(0, this.pedT - dt); if (this.auto) return this.autopilot(dt); const I = this.in, sp = this.sp, max = this.limp ? Math.min(4.2, sp.max) : sp.max, K = sp.acc / 5.4; this.steer = damp(this.steer, I.steer, I.steer ? 5.5 : 8, dt);
-    const acc = I.gas * sp.acc * Math.max(0, 1 - (Math.max(0, this.v) / max) ** 1.6), slip = this.slip = (this.sky?.rain || 0) * Math.max(0, 1 - (sp.grip || 0)), br = I.brake * (this.v > .2 ? sp.br * (1 - .34 * slip) : 0); this.v += (acc - br - (.35 + this.v * .045) * K - (this.limp && this.v > max ? 2.5 : 0)) * dt; if (I.brake && this.v < .3) this.v = Math.max(-1.6, this.v - 3 * dt); else if (this.v < 0) this.v = I.gas ? this.v + 6 * dt : Math.min(0, this.v + 1.5 * dt); if (Math.abs(this.v) < .1 && !I.gas && !I.brake) this.v = 0;
+    const acc = I.gas * sp.acc * Math.max(0, 1 - (Math.max(0, this.v) / max) ** 1.6), slip = this.slip = (this.sky?.rain || 0) * Math.max(0, 1 - (sp.grip || 0)), br = I.brake * (this.v > .2 ? sp.br * (1 - .34 * slip) : 0); const hill = HL.slope(this.x, this.z, this.fx, this.fz) * 9.8 * (sp.max < 10 ? .38 : .3) * (this.v > .5 || I.gas ? 1 : 0); this.v += (acc - br - hill - (.35 + this.v * .045) * K - (this.limp && this.v > max ? 2.5 : 0)) * dt; if (I.brake && this.v < .3) this.v = Math.max(-1.6, this.v - 3 * dt); else if (this.v < 0) this.v = I.gas ? this.v + 6 * dt : Math.min(0, this.v + 1.5 * dt); if (Math.abs(this.v) < .1 && !I.gas && !I.brake) this.v = 0;
     const turn = sp.turn / (1 + Math.abs(this.v) * sp.kt) * Math.min(1, Math.abs(this.v) / (sp.car ? 3.4 : 2.2)) * (1 - .24 * slip * Math.min(1, Math.abs(this.v) / 9)); this.w1 = this.steer * turn * Math.sign(this.v || 1); this.a -= this.w1 * dt; this.fx = Math.sin(this.a); this.fz = Math.cos(this.a);
     let x = this.x + this.fx * this.v * dt, z = this.z + this.fz * this.v * dt; const s0 = this.w.sample(x, z); this.pd = s0.pd; for (const o of sp.car ? [sp.f, -sp.b] : [0]) { const px = x + this.fx * o, pz = z + this.fz * o, m = sp.car ? 1 : .55, bd = this.w.sample(px, pz).bd; if (bd < m) { const e = .8, gx = this.w.sample(px + e, pz).bd - this.w.sample(px - e, pz).bd, gz = this.w.sample(px, pz + e).bd - this.w.sample(px, pz - e).bd, l = Math.hypot(gx, gz) || 1, nx = gx / l, nz = gz / l, p = m - bd; x += nx * p; z += nz * p; this.bump(Math.max(0, -(this.fx * nx + this.fz * nz) * Math.sign(o || 1)) * Math.abs(this.v), nx, nz); } }
     const h = this.t.hit(x + this.fx * sp.f, z + this.fz * sp.f, sp.r) || this.t.hit(x - this.fx * sp.b, z - this.fz * sp.b, sp.r); if (h) { x += h.nx * h.d; z += h.nz * h.d; const cv = h.c.v || 0, rel = Math.abs(this.v - cv * (h.c.dx * this.fx + h.c.dz * this.fz)) * Math.max(.25, Math.abs(this.fx * h.nx + this.fz * h.nz)); this.bump(rel, h.nx, h.nz); if (h.c.v) h.c.v *= .3; if (h.c.end) this.onEnd?.(); }
