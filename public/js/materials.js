@@ -20,7 +20,7 @@ const hash3 = p => fract(sin(vec3(dot(p, vec2(12.98, 78.23)), dot(p, vec2(39.35,
 // light arriving at a surface point: the map, sampled a little way out along the normal, fading with height
 export const cityLight = (n = normalWorldGeometry) => {
   const p = positionWorld, f = fieldAt(p.xz.add(n.xz.mul(2.2)), 1), hgt = exp(max(p.y.sub(3.6), 0).mul(-.24));
-  return f.mul(hgt).mul(n.y.mul(.28).add(.72)).add(vec3(.007, .010, .019).mul(n.y.mul(.5).add(1)));
+  return f.mul(hgt).mul(n.y.mul(.28).add(.72)).add(vec3(.012, .016, .028).mul(n.y.mul(.5).add(1)));
 };
 const toView = nW => cameraViewMatrix.mul(vec4(nW, 0)).xyz;
 
@@ -57,7 +57,8 @@ const room = Fn(([p2, dir, size, h, bright]) => { // p2: metres in the cell, dir
   c.assign(mix(c, vec3(h.x, h.z, .4).mul(.6), pic));
   const furn = step(q.y, h.x.mul(.6).add(.5)).mul(step(h.z.mul(.4), fx)).mul(step(fx, h.z.mul(.4).add(.5))).mul(back);
   c.assign(mix(c, vec3(.16, .12, .1), furn));
-  return c.mul(at).mul(bright);
+  const w = pos.sub(lamp), b2 = dot(w, normalize(dir)), d2 = dot(w, w).sub(b2.mul(b2)); // visible pendant bulb
+  return c.mul(at).add(vec3(1.4).mul(exp(d2.mul(-90)))).mul(bright);
 });
 export function facadeMaterial() {
   const m = std({}), D = attribute('data', 'vec4'), tint = attribute('color', 'vec3'), GH = float(3.8), FH = float(3.1), BW = float(3.2);
@@ -69,7 +70,7 @@ export function facadeMaterial() {
   const pick = (h, ...a) => { let r = float(a[a.length - 1]); for (let i = a.length - 2; i >= 0; i--) r = select(h.lessThan((i + 1) / a.length), float(a[i]), r); return r; };
   const bauhaus = select(hc.x.lessThan(.3), float(1), pick(hb.x, 0, 0, 3, 0, 4, 2, 7, 3)), later = select(hc.x.lessThan(.35), float(8), pick(hb.x, 8, 6, 8, 3, 1, 2)), ecl = pick(hb.x, 5, 5, 5, 5, 4);
   const street = select(type.greaterThan(2.5), float(9), select(type.greaterThan(1.5), ecl, select(type.greaterThan(.5), later, bauhaus)));
-  const side = select(type.greaterThan(2.5), float(9), pick(hb.y, 2, 4, 1, 6, 4, 2)), upper = select(flag.lessThan(.5), float(4), select(flag.lessThan(1.5), side, street));
+  const side = select(type.greaterThan(2.5), float(9), pick(hb.y, 2, 1, 1, 6, 4, 2, 0)), upper = select(flag.lessThan(.5), float(4), select(flag.lessThan(1.5), side, street));
   const shop = pick(hb.z, 10, 14, 15, 10, 11, 14, 12, 10), low = select(flag.greaterThan(2.5), shop, select(flag.greaterThan(1.5), pick(hb.z, 13, 4, 12, 13, 2, 6), select(flag.greaterThan(.5), pick(hb.z, 4, 2, 4, 6), float(4))));
   const layer = select(y.greaterThan(top.sub(1.05)), float(4), select(ground.greaterThan(.5), low, upper)).toVar();
   const st = vec2(u, float(1).sub(v));
@@ -93,7 +94,7 @@ export function facadeMaterial() {
   const sw = GH.mul(.86), tz = float(3.4).div(dir.z), bx = cu.mul(BW).add(dir.x.mul(tz)), by = cv.mul(GH).add(dir.y.mul(tz)), row = by.mul(2.3), it = bx.mul(mix(4, 9, hash(vec2(floor(row), seed)))).add(floor(row).mul(3.7)), ih = hash3(vec2(floor(it), floor(row).add(seed.mul(77)).add(bay.mul(9)))), hasItem = step(fract(row), ih.x.mul(.4).add(.5)).mul(step(.05, fract(it))).mul(step(.14, ih.z));
   const goods = mix(vec3(.09, .06, .04), mix(vec3(.75, .6, .42), ih, .38).mul(.34), hasItem).mul(smoothstep(.1, 1.6, by).mul(smoothstep(sw.add(.2), sw.sub(1), by)).mul(.75).add(.2)), led = smoothstep(.12, 0, abs(by.sub(sw.sub(.1)))).mul(1.6), inB = step(0, by).mul(step(by, sw));
   const front = smoothstep(.95, .8, cv.mul(GH)).mul(step(hash(vec2(floor(cu.mul(BW).mul(2.6).add(dir.x.mul(1.2))), seed.mul(7).add(bay))), .55)).mul(.75);
-  const shopIn = mix(rm.mul(.8), goods.add(vec3(1, .85, .6).mul(led)), inB.mul(.85).mul(step(hash(vec2(seed.mul(3.3), floor(bay.div(2)))), .45))).mul(front.oneMinus()).mul(1.55);
+  const shopIn = mix(rm.mul(.8), goods.add(vec3(1, .85, .6).mul(led)), inB.mul(.85).mul(step(hash(vec2(seed.mul(3.3), floor(bay.div(2)))), .34))).mul(front.oneMinus()).mul(1.55);
   const emis = select(isShop.greaterThan(.5), shopIn, home).mul(warm).mul(on).mul(glass).mul(U.lit).mul(mix(.6, 1.25, hash(vec2(seed, fl.add(bay.mul(3))))));
   m.emissiveNode = emis.add(alb.mul(cityLight(nB)).mul(glass.oneMinus()));
   return m;
@@ -107,6 +108,7 @@ export function propMaterial(o = {}) {
 export function signMaterial() { const m = new THREE.MeshBasicNodeMaterial(), t = texture(TEX.signs, uv()).rgb, fl = attribute('flick', 'float'); const f = select(fl.greaterThan(.93), step(.2, fract(sin(floor(time.mul(11)).add(fl.mul(400))).mul(437.5))), float(1)); m.colorNode = t.mul(t).mul(3.2).add(t.mul(.12)).mul(f.mul(.85).add(.15)); return m; }
 export function cityMat(color, rough = .7, metal = 0, extra) { const m = std({ roughness: rough, metalness: metal }), c = N.color(color); m.colorNode = c; m.emissiveNode = c.mul(cityLight(N.normalWorld)); if (extra) m.emissiveNode = m.emissiveNode.add(extra); return m; }
 
+export function plateMaterial(t) { const m = std({ roughness: .4 }), c = texture(t, uv()).rgb; m.colorNode = c; m.emissiveNode = c.mul(cityLight()).add(c.mul(.05)); return m; }
 /* ---------- wet ground ---------- */
 function wetSurface(m, alb, nxz, puddle, rough, gain) {
   const V = normalize(cameraPosition.sub(positionWorld)), F = pow(float(1).sub(V.y.max(0)), 5).mul(.96).add(.04);
