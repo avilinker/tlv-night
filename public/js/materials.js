@@ -6,7 +6,7 @@ import * as HL from './hills.js';
 const { Fn, vec2, vec3, vec4, float, uv, attribute, texture, positionWorld, normalWorldGeometry, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, uniform, mix, smoothstep, step, fract, floor, sin, dot, max, min, abs, pow, exp, length, normalize, clamp, reflector, select, time, screenCoordinate, positionGeometry, instanceIndex, varying, normalMap } = N;
 
 const v3u = () => uniform(new THREE.Vector3());
-export const U = { day: uniform(0), over: uniform(0), rain: uniform(0), wetS: uniform(1), glow: uniform(0), mixS: uniform(1), top: v3u(), mid: v3u(), hor: v3u(), up: v3u(), dn: v3u(), sun: uniform(new THREE.Vector3(-.42, .85, .31)), sunC: v3u(), field: uniform(1), wet: uniform(1), haze: uniform(1), lit: uniform(1) };
+export const U = { pod: uniform(0), pst: uniform(0), day: uniform(0), over: uniform(0), rain: uniform(0), wetS: uniform(1), glow: uniform(0), mixS: uniform(1), top: v3u(), mid: v3u(), hor: v3u(), up: v3u(), dn: v3u(), sun: uniform(new THREE.Vector3(-.42, .85, .31)), sunC: v3u(), field: uniform(1), wet: uniform(1), haze: uniform(1), lit: uniform(1) };
 export let TEX = {}, B0, SZ, Q;
 let fieldT, reflNode;
 export const refl = () => reflNode;
@@ -86,26 +86,33 @@ export function facadeMaterial() {
   const v = select(y.lessThan(GH), y.div(GH), y.sub(GH).div(FH)), bay = floor(u), cu = fract(u), cv = fract(v);
   const hb = hash3(vec2(bay.add(1.3), seed.mul(91.7))), hc = hash3(vec2(bay.add(seed.mul(57)), fl.add(seed.mul(13.1))));
   const pick = (h, ...a) => { let r = float(a[a.length - 1]); for (let i = a.length - 2; i >= 0; i--) r = select(h.lessThan((i + 1) / a.length), float(a[i]), r); return r; };
-  const bauhaus = select(hc.x.lessThan(.3), float(1), pick(hb.x, 0, 0, 3, 0, 4, 2, 7, 3)), later = select(hc.x.lessThan(.35), float(8), pick(hb.x, 8, 6, 8, 3, 1, 2)), ecl = pick(hb.x, 5, 5, 5, 5, 4);
+  const bauhaus = select(hc.x.lessThan(.3), float(1), pick(hb.x, 0, 19, 3, 0, 18, 2, 7, 3)), later = select(hc.x.lessThan(.35), float(8), pick(hb.x, 8, 6, 17, 3, 1, 19, 2)), ecl = CITY == 'jlm' ? pick(hb.x, 16, 16, 5, 16, 18) : pick(hb.x, 5, 5, 18, 5, 16);
   const street = select(type.greaterThan(2.5), float(9), select(type.greaterThan(1.5), ecl, select(type.greaterThan(.5), later, bauhaus)));
-  const side = select(type.greaterThan(2.5), float(9), pick(hb.y, 2, 1, 1, 6, 4, 2, 0)), upper = select(flag.lessThan(.5), float(4), select(flag.lessThan(1.5), side, street));
+  const side = select(type.greaterThan(2.5), float(9), pick(hb.y, 2, 1, 19, 6, 4, 18, 0)), upper = select(flag.lessThan(.5), float(4), select(flag.lessThan(1.5), side, street));
   const shop = pick(hb.z, 10, 14, 15, 10, 11, 14, 12, 10), low = select(flag.greaterThan(2.5), shop, select(flag.greaterThan(1.5), pick(hb.z, 13, 4, 12, 13, 2, 6), select(flag.greaterThan(.5), pick(hb.z, 4, 2, 4, 6), float(4))));
   const layer = select(y.greaterThan(top.sub(1.05)).or(under), float(4), select(ground.greaterThan(.5), low, upper)).toVar();
   const st = vec2(u, float(1).sub(v));
-  const A = texture(TEX.facC, st).depth(N.int(layer.add(.5))).toVar(), M = texture(TEX.facN, st).depth(N.int(layer.add(.5))).toVar();
+  const LY = N.int(layer.add(.5)), A0 = texture(TEX.facC, st).depth(LY).toVar(), M0 = texture(TEX.facN, st).depth(LY).toVar(), isOpen = a => smoothstep(.12, .3, a);
+  // windows and doors are set back: follow the view ray through the opening to the recessed plane, or hit the reveal
+  const V = normalize(positionWorld.sub(cameraPosition)), dir = vec3(dot(V, T), V.y, dot(V, nW).negate().max(.02)), op = isOpen(A0.a).toVar(); let A = A0, M = M0, reveal = float(0), lit = float(1);
+  if (Q.post) { const cell = vec2(BW, select(ground.greaterThan(.5), GH, FH)), dep = select(layer.greaterThan(12.5).and(layer.lessThan(13.5)), float(.7), select(layer.greaterThan(9.5).and(layer.lessThan(15.5)), float(.26), float(.17))), near = smoothstep(75, 45, length(positionWorld.sub(cameraPosition)));
+    const gx = N.dFdx(st), gy = N.dFdy(st), o2 = vec2(dir.x, dir.y.negate()).div(cell).mul(dep).div(max(dir.z, .16)).mul(near), s2 = st.add(o2), A2 = texture(TEX.facC, s2).depth(LY).grad(gx, gy).toVar(), M2 = texture(TEX.facN, s2).depth(LY).grad(gx, gy), same = isOpen(A2.a), inn = op.mul(same).mul(near).toVar();
+    reveal = op.mul(same.oneMinus()).mul(near).toVar(); A = mix(mix(A0, A2, inn), vec4(.8, .79, .76, 0), reveal).toVar(); M = mix(mix(M0, M2, inn), vec4(.5, .5, .85, 0), reveal).toVar();
+    if (DAY) { const sN = dot(U.sun, nW), s3 = s2.add(vec2(dot(U.sun, T), U.sun.y.negate()).div(cell).mul(dep).div(max(sN, .12))); lit = mix(mix(float(1), mix(float(.12), 1, isOpen(texture(TEX.facC, s3).depth(LY).grad(gx, gy).a)), inn), .35, reveal).toVar(); } }
   const wuv = vec2(u.mul(BW), y), pl = texture(TEX.plasterC, wuv.mul(.42)).rgb, pn = texture(TEX.plasterN, wuv.mul(.42)).rgb.mul(2).sub(1), big = texture(TEX.noise, wuv.mul(vec2(.021, .017)).add(seed)).rgb, streak = texture(TEX.noise, wuv.mul(vec2(.11, .006)).add(seed.mul(3))).r;
-  const own = M.a, glass = A.a;
+  const own = M.a, glass = smoothstep(.55, .9, A.a);
   // Jerusalem stone: coursed blocks with chiselled faces
   const sr = wuv.y.mul(3.1), sc = wuv.x.mul(1.75).add(floor(sr).mul(.37)), sf = vec2(fract(sc), fract(sr)), sj = min(min(sf.x, sf.x.oneMinus()).mul(1.7), min(sf.y, sf.y.oneMinus())), far = smoothstep(55, 18, length(cameraPosition.sub(positionWorld))), stone = CITY == 'jlm' ? mix(float(.93), smoothstep(.015, .06, sj).mul(.32).add(.68).mul(hash(vec2(floor(sc), floor(sr))).mul(.24).add(.86)), far) : float(1);
-  const grime = mix(.55, 1, smoothstep(0, 2.2, y)).mul(mix(1, .62, smoothstep(.52, .8, streak).mul(smoothstep(top.sub(9), top, y)))).mul(big.b.mul(.5).add(.72));
-  const wall = tint.mul(pl.r.mul(.9).add(.3)).mul(grime).mul(stone), alb = mix(A.rgb.mul(dn(() => wall, () => mix(vec3(dot(wall, vec3(.33))), wall, 1.35))), A.rgb.mul(.9), own).toVar();
+  const fine = texture(TEX.noise, wuv.mul(.19).add(seed.mul(5))).rgb, damp = smoothstep(1.5, 0, y.sub(fine.g.mul(1.5))), run = smoothstep(.56, .82, streak).mul(smoothstep(top.sub(5.5), top.sub(.6), y)), redo = smoothstep(.62, .66, texture(TEX.noise, wuv.mul(vec2(.043, .051)).add(seed.mul(9))).g).mul(step(.45, seed));
+  const crack = smoothstep(.012, .0, abs(texture(TEX.noise, wuv.mul(.06).add(seed)).r.sub(.5))).mul(smoothstep(.5, .7, fine.b)).mul(far).mul(.3);
+  const grime = mix(1, .66, damp).mul(run.mul(-.26).add(1)).mul(big.b.mul(.22).add(.86)).mul(fine.r.mul(.1).add(.95)).mul(crack.oneMinus()).mul(redo.mul(.07).add(1)), warmth = mix(vec3(1.03, 1, .95), vec3(.97, 1, 1.03), big.g);
+  const wall = tint.mul(pl.r.mul(.42).add(.66)).mul(grime).mul(warmth).mul(stone), alb = mix(A.rgb.mul(dn(() => wall, () => mix(vec3(dot(wall, vec3(.33))), wall, 1.35))), A.rgb.mul(.9), own).toVar();
   m.colorNode = alb;
   const nT = vec3(M.r.mul(2).sub(1).add(pn.x.mul(.45).mul(own.oneMinus())), M.g.mul(2).sub(1).add(pn.y.mul(.45).mul(own.oneMinus())), 1);
   const nB = normalize(T.mul(nT.x).add(vec3(0, 1, 0).mul(nT.y)).add(nW.mul(nT.z)));
   m.normalNode = normalize(toView(nB));
   m.roughnessNode = mix(M.b.mul(.95), .06, glass);
   // rooms
-  const V = normalize(positionWorld.sub(cameraPosition)), dir = vec3(dot(V, T), V.y, dot(V, nW).negate().max(.02));
   const isShop = ground.mul(step(2.5, flag)), on = max(step(hc.y, mix(.4, .3, step(2.5, type))), isShop), ch = hc.z;
   const warm = select(ch.lessThan(.5), vec3(1, .62, .3), select(ch.lessThan(.8), vec3(1, .8, .56), select(ch.lessThan(.93), vec3(.75, .88, 1), vec3(.45, .55, 1))));
   const rm = room(vec2(cu.mul(BW), cv.mul(select(ground.greaterThan(.5), GH, FH))), dir, vec3(BW, 3.1, 4.2), hc, 1.15);
@@ -114,10 +121,10 @@ export function facadeMaterial() {
   const sw = GH.mul(.86), tz = float(3.4).div(dir.z), bx = cu.mul(BW).add(dir.x.mul(tz)), by = cv.mul(GH).add(dir.y.mul(tz)), row = by.mul(2.3), it = bx.mul(mix(4, 9, hash(vec2(floor(row), seed)))).add(floor(row).mul(3.7)), ih = hash3(vec2(floor(it), floor(row).add(seed.mul(77)).add(bay.mul(9)))), hasItem = step(fract(row), ih.x.mul(.4).add(.5)).mul(step(.05, fract(it))).mul(step(.14, ih.z));
   const goods = mix(vec3(.09, .06, .04), mix(vec3(.75, .6, .42), ih, .38).mul(.34), hasItem).mul(smoothstep(.1, 1.6, by).mul(smoothstep(sw.add(.2), sw.sub(1), by)).mul(.75).add(.2)), led = smoothstep(.12, 0, abs(by.sub(sw.sub(.1)))).mul(1.6), inB = step(0, by).mul(step(by, sw));
   const front = smoothstep(.95, .8, cv.mul(GH)).mul(step(hash(vec2(floor(cu.mul(BW).mul(2.6).add(dir.x.mul(1.2))), seed.mul(7).add(bay))), .55)).mul(.75);
-  const shopIn = mix(rm.mul(.8), goods.add(vec3(1, .85, .6).mul(led)), inB.mul(.85).mul(step(hash(vec2(seed.mul(3.3), floor(bay.div(2)))), .34))).mul(front.oneMinus()).mul(1.55);
+  const shopIn = mix(rm.mul(.8), goods.add(vec3(1, .85, .6).mul(led)), inB.mul(.85).mul(step(hash(vec2(seed.mul(3.3), floor(bay.div(3)))), .16))).mul(front.oneMinus()).mul(1.55);
   const emis = select(isShop.greaterThan(.5), shopIn, home).mul(warm).mul(on).mul(glass).mul(DAY ? mix(mix(float(.07), .42, isShop), 1, U.lit) : U.lit).mul(mix(.6, 1.25, hash(vec2(seed, fl.add(bay.mul(3))))));
-  m.emissiveNode = emis.add(alb.mul(cityLight(nB)).mul(glass.oneMinus()));
-  if (DAY) { const R = V.sub(nW.mul(dot(V, nW).mul(2))), F = pow(float(1).sub(dir.z), 4).mul(.75).add(.16), sk = mix(vec3(.2, .19, .17), mix(U.hor, U.mid, smoothstep(.1, .7, R.y)), smoothstep(-.04, .1, R.y.add(hc.y.sub(.5).mul(.05)))); m.emissiveNode = m.emissiveNode.add(sk.mul(F).mul(glass).mul(U.day)); m.colorNode = mix(alb, alb.mul(U.day.mul(-.6).add(1)), glass); }
+  const occ = mix(float(1), .72, op).mul(reveal.mul(-.3).add(1)); m.colorNode = alb.mul(lit); m.emissiveNode = emis.add(alb.mul(cityLight(nB)).mul(occ).mul(glass.oneMinus()));
+  if (DAY) { const R = V.sub(nW.mul(dot(V, nW).mul(2))), F = pow(float(1).sub(dir.z), 4).mul(.75).add(.16), sk = mix(vec3(.2, .19, .17), mix(U.hor, U.mid, smoothstep(.1, .7, R.y)), smoothstep(-.04, .1, R.y.add(hc.y.sub(.5).mul(.05)))); m.emissiveNode = m.emissiveNode.add(sk.mul(F).mul(glass).mul(U.day)); m.colorNode = mix(alb, alb.mul(U.day.mul(-.6).add(1)), glass).mul(lit); }
   return m;
 }
 // indoor surfaces: vertex colour x atlas, plaster on walls, tiles on floors, real lights
@@ -128,7 +135,7 @@ export function interiorMaterial() {
 // vertex-coloured props with an atlas (balconies, AC units, awnings, benches...)
 export function propMaterial(o = {}) {
   const m = std({ alphaTest: o.solid ? 0 : .5, side: THREE.DoubleSide, roughness: .75, ...o.p }), c = attribute('color', 'vec4'), t = texture(TEX.props, uv());
-  const g = texture(TEX.noise, positionWorld.xz.add(positionWorld.y).mul(.13)).b.mul(.55).add(.7), alb = c.rgb.mul(t.rgb).mul(g);
+  const pw = positionWorld, wn = abs(N.normalWorld), q = select(wn.y.greaterThan(.7), pw.xz, vec2(select(wn.x.greaterThan(wn.z), pw.z, pw.x), pw.y)), g = texture(TEX.plasterC, q.mul(.42)).r.mul(.4).add(.62).mul(texture(TEX.noise, q.mul(.09)).b.mul(.2).add(.88)).mul(texture(TEX.noise, q.mul(vec2(.13, .03))).r.mul(.16).add(.9)), alb = c.rgb.mul(t.rgb).mul(g);
   m.colorNode = vec4(alb, t.a); m.emissiveNode = alb.mul(cityLight(N.normalWorld).add(o.solid ? fieldAt(positionWorld.xz, 4).mul(.22).add(vec3(.012, .017, .032)) : vec3(0))).add(c.rgb.mul(t.rgb).mul(c.a.oneMinus()).mul(dn(() => float(2.2), () => float(.55)))); return m; // colour alpha 0 = self-lit
 }
 export function signMaterial() { const m = new THREE.MeshBasicNodeMaterial(), t = texture(TEX.signs, uv()).rgb, fl = attribute('flick', 'float'); const f = select(fl.greaterThan(.93), step(.2, fract(sin(floor(time.mul(11)).add(fl.mul(400))).mul(437.5))), float(1)); m.colorNode = dn(() => t.mul(t).mul(3.2).add(t.mul(.12)).mul(f.mul(.85).add(.15)), () => t.mul(.8).add(vec3(.03, .035, .045)).mul(sunVis().mul(.35).add(.65)).mul(dot(U.up, vec3(.85)))); return m; }
@@ -196,17 +203,26 @@ export function leafMaterial() {
 export function barkMaterial() { const m = std({ roughness: .8 }), t = texture(TEX.barkC, uv()).rgb.mul(.8); m.colorNode = t; m.normalNode = normalMap(texture(TEX.barkN, uv())); m.emissiveNode = t.mul(cityLight(N.normalWorld)); return m; }
 
 /* ---------- vehicles: one draw per model; vertex colour alpha*255 = part id ---------- */
+// what a polished surface sees: sky above, a sunlit or lamplit street front near the horizon, asphalt below
+const streetEnv = R => { const wall = texture(TEX.noise, vec2(N.atan(R.z, R.x).mul(.8).add(positionWorld.x.add(positionWorld.z).mul(.013)), R.y.mul(1.1))).rg, top = wall.r.mul(.3).add(.12);
+  const day = () => mix(mix(vec3(.17, .165, .155), mix(vec3(.34, .32, .29), vec3(.12, .13, .15), smoothstep(.25, .8, wall.g)).mul(U.up.y.mul(2.2)), smoothstep(-.03, .03, R.y)), mix(U.hor, U.mid, smoothstep(.15, .85, R.y)).mul(1.15).add(U.sunC.mul(pow(max(dot(R, U.sun), 0), 60)).mul(.25)), smoothstep(top, top.add(.09), R.y));
+  const night = () => fieldAt(positionWorld.xz.add(R.xz.mul(7)), 2).mul(smoothstep(-.6, .5, R.y)).mul(smoothstep(.95, .2, R.y).mul(.7).add(.3)).mul(wall.r.mul(.9).add(.55)); return dn(night, day); };
 export function vehicleMaterial() {
   const m = std({ side: THREE.DoubleSide }), c = attribute('color', 'vec4'), id = floor(c.a.mul(255).add(.5)), is = (a, b = a) => step(a - .5, id).mul(step(id, b + .5));
   const inst = varying(attribute('itint', 'vec4'));
-  const paint = is(1), glass = is(2), chrome = is(3), head = is(4), tail = is(5), br = is(6), bb = is(7), plate = is(8), sign = is(10), ind = is(11), cabin = is(12);
-  const vc = pow(c.rgb, vec3(2.2)), base = mix(mix(vc, inst.rgb, paint), vec3(.012, .014, .017), glass).toVar();
-  m.colorNode = mix(base, vec3(.62, .5, .06), plate); m.metalnessNode = chrome.mul(.9).add(paint.mul(.35)); m.roughnessNode = mix(mix(mix(.75, .22, paint), .05, glass), .2, chrome);
+  { // wheels roll and the front pair steers: offset from the hub, rotated, added along the car's own axes
+    const w = attribute('whl', 'vec3'), S = attribute('ispin', 'vec4'), me = step(5, S.y), l = positionGeometry, on = step(.01, abs(w.z)), rear = step(5, abs(w.z)), hx = w.z.sub(N.sign(w.z).mul(10).mul(rear)), ang = S.x.add(U.pod.mul(me)).div(max(w.x, .2)), st = mix(S.y, U.pst, me).mul(rear.oneMinus()), y = l.y.sub(w.x), z = l.z.sub(w.y), x = l.x.sub(hx), ca = N.cos(ang), sa = sin(ang), y1 = y.mul(ca).sub(z.mul(sa)), z1 = y.mul(sa).add(z.mul(ca)), cs = N.cos(st), ss = sin(st), dx = x.mul(cs).sub(z1.mul(ss)).sub(x), dz = z1.mul(cs).add(x.mul(ss)).sub(z);
+    m.positionNode = N.positionLocal.add(vec3(S.w.mul(dx).add(S.z.mul(dz)), y1.sub(y), S.w.mul(dz).sub(S.z.mul(dx))).mul(on)); }
+  const paint = is(1), glass = is(2), chrome = is(3), head = is(4), tail = is(5), br = is(6), bb = is(7), plate = is(8), sign = is(10), ind = is(11), cabin = is(12), ly = varying(positionGeometry.y);
+  const dust = texture(TEX.noise, varying(positionGeometry.zy).mul(.55)).b, grime = smoothstep(.85, .2, ly).mul(dust.mul(.7).add(.2)).mul(paint.mul(.55).add(.1));
+  const vc = pow(c.rgb, vec3(2.2)), base = mix(mix(mix(vc, inst.rgb, paint), vec3(.014, .017, .02), glass), vec3(.2, .18, .15), grime).toVar();
+  const nW = N.normalWorld, V = normalize(cameraPosition.sub(positionWorld)), ndv = max(dot(nW, V), 0), fr = pow(float(1).sub(ndv), 5), R = nW.mul(dot(V, nW).mul(2)).sub(V);
+  const flake = paint.mul(smoothstep(.02, .2, dot(inst.rgb, vec3(.33))).oneMinus().mul(.35).add(.65)), cloth = mix(float(1), pow(ndv, 1.4).mul(.35).add(.72), flake); // paint darkens slightly at grazing angles
+  const col = mix(base.mul(cloth), vec3(.62, .5, .06), plate); m.colorNode = col; m.metalnessNode = chrome.mul(.85); m.roughnessNode = mix(mix(mix(.8, .24, paint), .05, glass), .22, chrome).add(grime.mul(.4));
   const L = inst.a, drive = step(.5, L), fl = step(1.5, L).mul(step(0, sin(time.mul(17)))), fl2 = step(1.5, L).mul(step(sin(time.mul(17)), 0));
-  const nW = N.normalWorld, V = normalize(cameraPosition.sub(positionWorld)), fr = pow(float(1).sub(max(dot(nW, V), 0)), 4), rd = V.negate().sub(nW.mul(dot(V.negate(), nW).mul(2)));
-  const env = fieldAt(positionWorld.xz.add(rd.xz.mul(7)), 2).mul(smoothstep(-.6, .5, rd.y)).mul(.8), gl = max(max(paint.mul(.12), glass.mul(.05)), chrome.mul(.5));
-  m.emissiveNode = base.mul(cityLight(nW)).add(env.mul(gl.add(fr.mul(.5).mul(max(paint, glass.mul(.8))))))
-    .add(vec3(1, .93, .8).mul(head).mul(dn(() => drive.mul(5), () => drive.mul(.5).add(.25)))).add(vec3(1, .03, .015).mul(tail).mul(dn(() => drive.mul(2.2).add(.03), () => float(.22)))).add(vec3(1, .02, .02).mul(br).mul(fl.mul(9).add(.1))).add(vec3(.05, .15, 1).mul(bb).mul(fl2.mul(10).add(.1))).add(vec3(1, .55, .1).mul(sign).mul(dn(() => float(1.6), () => float(.5)))).add(vec3(.5, .15, 0).mul(ind).mul(.1)).add(vec3(1, .88, .66).mul(cabin).mul(c.r).mul(dn(() => float(.85), () => float(.06))));
+  const spec = paint.mul(fr.mul(.85).add(.05)).mul(grime.oneMinus()).add(glass.mul(fr.mul(.8).add(.1))).add(chrome.mul(.55)).add(max(head, tail).mul(.1)), ao = smoothstep(0, .55, ly).mul(.62).add(.38);
+  m.emissiveNode = col.mul(chrome.mul(-.7).add(1)).mul(cityLight(nW)).mul(ao).add(streetEnv(R).mul(spec).mul(ao))
+    .add(vec3(1, .93, .8).mul(head).mul(dn(() => drive.mul(5), () => drive.mul(.5).add(.12)))).add(vec3(1, .03, .015).mul(tail).mul(dn(() => drive.mul(2.2).add(.03), () => float(.2)))).add(vec3(1, .02, .02).mul(br).mul(fl.mul(9).add(.1))).add(vec3(.05, .15, 1).mul(bb).mul(fl2.mul(10).add(.1))).add(vec3(1, .55, .1).mul(sign).mul(dn(() => float(1.6), () => float(.5)))).add(vec3(.5, .15, 0).mul(ind).mul(.1)).add(vec3(1, .88, .66).mul(cabin).mul(c.r).mul(dn(() => float(.85), () => float(.06))));
   return m;
 }
 // people: keep the glTF textures but light them like everything else

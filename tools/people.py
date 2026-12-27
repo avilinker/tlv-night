@@ -1,0 +1,17 @@
+import json
+def w(n,**p):
+    p.update(name=n,detail='low',rig='game_lite',faceShapes=False,weapon='none',vehicle='none',teeth='none',tongue=False,expression='neutral',caucasian=p.get('caucasian',.75),african=p.get('african',.1),asian=p.get('asian',.15))
+    p.setdefault('carry','none');p.setdefault('outfit','none');p['height']=p['height']+.04;json.dump({"kind":"ara-character","version":1,"params":p},open(f'Q/{n}.json','w'))
+M=dict(gender=1,muscle=.5,proportions=.6);F=dict(gender=0,muscle=.45,proportions=.6)
+w('n1',**M,ageYears=27,weight=.45,height=.55,hair='short02',hairColor='#2a1c14',facialHair='stubble',top='oversized_tee',bottom='baggy_jeans',shoes='sneakers',eyes='brown')
+w('n2',**F,ageYears=25,weight=.42,height=.5,hair='long01',hairColor='#3a2417',top='tank_top',bottom='baggy_jeans',shoes='sneakers',carry='handbag',eyes='brown')
+w('n3',**M,ageYears=67,weight=.6,height=.48,hair='short04',hairColor='#b9b4ac',facialHair='mustache',top='camp_shirt',bottom='uniform_trousers',shoes='loafers',eyes='brown')
+w('n4',**F,ageYears=33,weight=.48,height=.5,hair='ponytail01',hairColor='#20150f',top='oversized_tee',bottom='baggy_jeans',shoes='sandals',eyes='darkbrown')
+w('n5',**M,ageYears=41,weight=.58,height=.55,hair='buzz',facialHair='stubble',top='tropical_short_shirt',bottom='cargo_shorts',shoes='sandals',eyes='green')
+w('n6',**F,ageYears=21,weight=.4,height=.5,hair='toigo_blunt_bob',hairColor='#5a3a20',top='oversized_tee',bottom='resort_shorts',shoes='sneakers',carry='phone',eyes='brown')
+w('n7',**M,ageYears=36,weight=.5,height=.55,hair='short01',hairColor='#1a1310',facialHair='stubble',top='school_shirt',bottom='uniform_trousers',shoes='oxfords',hat='fedora01',eyes='brown')
+w('n8',**F,ageYears=45,weight=.55,height=.48,hair='bob02',hairColor='#2b1a12',top='silk_blouse',bottom='pencil_skirt_midi',shoes='shoes05',carry='handbag',eyes='brown')
+w('n9',**F,ageYears=69,weight=.6,height=.42,hair='bob01',hairColor='#c8c3ba',top='silk_blouse',bottom='uniform_trousers',shoes='loafers',eyes='blue')
+w('n10',**M,ageYears=19,weight=.42,height=.52,hair='afro01',hairColor='#17100c',top='school_shirt',bottom='cargo_pants',shoes='sneakers',carry='backpack',african=.5,caucasian=.4,eyes='darkbrown')
+w('n11',**M,ageYears=30,weight=.5,height=.56,hair='skin_cut',hairColor='#2a1c14',facialHair='stubble',top='uniform_camp_shirt',bottom='cargo_pants',shoes='sneakers',eyes='brown')
+w('n12',**F,ageYears=29,weight=.5,height=.5,hair='elvs_french_braid_variation',hairColor='#2a1910',top='peplum_top',bottom='baggy_jeans',shoes='heels',eyes='green')
