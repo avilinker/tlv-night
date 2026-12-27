@@ -28,7 +28,7 @@ const toView = nW => cameraViewMatrix.mul(vec4(nW, 0)).xyz;
 export function hazeNode() {
   const HAZE = vec3(.017, .02, .034);
   const fn = Fn(() => {
-    const d = positionWorld.sub(cameraPosition), L = length(d), f = float(1).sub(exp(L.mul(-.0042).mul(U.haze))).toVar();
+    const d = positionWorld.sub(cameraPosition), L = length(d), f = float(1).sub(exp(L.mul(-.0036).mul(U.haze))).toVar();
     const far = min(L, 120), n = Q.haze, dir = d.div(max(L, .001));
     const j = fract(sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233))).mul(43758.5453));
     const acc = vec3(0).toVar();
@@ -37,7 +37,7 @@ export function hazeNode() {
       const h = exp(abs(p.y.sub(4.2)).mul(-.22)).mul(step(-.2, p.y).mul(.65).add(.35));
       acc.addAssign(fieldAt(p.xz, 2).mul(h).mul(exp(t.mul(-.012))));
     }
-    const ins = acc.mul(far.div(n)).mul(.0085).mul(U.haze);
+    const ins = acc.mul(far.div(n)).mul(.0046).mul(U.haze);
     return vec4(HAZE.add(ins.div(max(f, .02))), f);
   })().toVar();
   return N.fog(fn.rgb, fn.a);
@@ -89,8 +89,11 @@ export function facadeMaterial() {
   const warm = select(ch.lessThan(.5), vec3(1, .62, .3), select(ch.lessThan(.8), vec3(1, .8, .56), select(ch.lessThan(.93), vec3(.75, .88, 1), vec3(.45, .55, 1))));
   const rm = room(vec2(cu.mul(BW), cv.mul(select(ground.greaterThan(.5), GH, FH))), dir, vec3(BW, 3.1, 4.2), hc, 1.15);
   const cur = sin(u.mul(95)).mul(.12).add(.8).mul(.34), home = select(hc.x.greaterThan(.52), vec3(cur), rm);
-  const shelf = hash3(vec2(floor(cu.mul(BW).add(dir.x.mul(2.2)).mul(3.2)).add(bay.mul(17)), floor(cv.mul(GH).add(dir.y.mul(2.2)).mul(2.6)).add(seed.mul(31)))), goods = mix(vec3(.5, .42, .32), shelf, .55).mul(step(.18, fract(cv.mul(GH).add(dir.y.mul(2.2)).mul(2.6))).mul(.8).add(.2));
-  const shopIn = mix(rm, goods.mul(.75), .62).mul(1.7);
+  // shop interior: stocked shelves on the back wall, hit by the same view ray
+  const sw = GH.mul(.86), tz = float(3.4).div(dir.z), bx = cu.mul(BW).add(dir.x.mul(tz)), by = cv.mul(GH).add(dir.y.mul(tz)), row = by.mul(2.3), it = bx.mul(mix(4, 9, hash(vec2(floor(row), seed)))).add(floor(row).mul(3.7)), ih = hash3(vec2(floor(it), floor(row).add(seed.mul(77)).add(bay.mul(9)))), hasItem = step(fract(row), ih.x.mul(.4).add(.5)).mul(step(.05, fract(it))).mul(step(.14, ih.z));
+  const goods = mix(vec3(.09, .06, .04), mix(vec3(.75, .6, .42), ih, .38).mul(.34), hasItem).mul(smoothstep(.1, 1.6, by).mul(smoothstep(sw.add(.2), sw.sub(1), by)).mul(.75).add(.2)), led = smoothstep(.12, 0, abs(by.sub(sw.sub(.1)))).mul(1.6), inB = step(0, by).mul(step(by, sw));
+  const front = smoothstep(.95, .8, cv.mul(GH)).mul(step(hash(vec2(floor(cu.mul(BW).mul(2.6).add(dir.x.mul(1.2))), seed.mul(7).add(bay))), .55)).mul(.75);
+  const shopIn = mix(rm.mul(.55), goods.add(vec3(1, .85, .6).mul(led)), inB.mul(.85)).mul(front.oneMinus()).mul(1.55);
   const emis = select(isShop.greaterThan(.5), shopIn, home).mul(warm).mul(on).mul(glass).mul(U.lit).mul(mix(.6, 1.25, hash(vec2(seed, fl.add(bay.mul(3))))));
   m.emissiveNode = emis.add(alb.mul(cityLight(nB)).mul(glass.oneMinus()));
   return m;
@@ -112,7 +115,7 @@ function wetSurface(m, alb, nxz, puddle, rough, gain) {
     const dist = length(cameraPosition.sub(positionWorld)), off = nxz.mul(mix(.085, .006, puddle)).mul(clamp(float(9).div(dist.add(4)), .25, 1.2)), s = mix(.05, .004, puddle).mul(clamp(dist.div(10), .35, 1.3)), lod = mix(2.4, 0, puddle);
     let r = vec3(0); const taps = Q.taps;
     for (let i = 0; i < taps; i++) { const k = (i / (taps - 1) - .35) * 2; r = r.add(min(reflNode.sample(N.screenUV.flipX().add(off).add(vec2(0, s.mul(-k)))).level(lod).rgb, vec3(3))); }
-    e = e.add(r.div(taps).mul(F.mul(1.25).add(mix(.045, .1, puddle))).mul(gain));
+    e = e.add(r.div(taps).mul(F.mul(1.7).add(mix(.06, .16, puddle))).mul(gain));
   } else { // cheap wet look: streaks of the light map towards the viewer
     const dir = normalize(positionWorld.xz.sub(cameraPosition.xz)); let r = vec3(0); for (let i = 1; i < 5; i++) r = r.add(fieldAt(positionWorld.xz.add(dir.mul(i * 5)).add(nxz.mul(3)), 1));
     e = e.add(r.mul(.17).mul(F.mul(1.3).add(.06)).mul(mix(.6, 1.5, puddle)).mul(gain));
@@ -169,8 +172,8 @@ export function vehicleMaterial() {
   m.colorNode = mix(base, vec3(.62, .5, .06), plate); m.metalnessNode = chrome.mul(.9).add(paint.mul(.35)); m.roughnessNode = mix(mix(mix(.75, .22, paint), .05, glass), .2, chrome);
   const L = inst.a, drive = step(.5, L), fl = step(1.5, L).mul(step(0, sin(time.mul(17)))), fl2 = step(1.5, L).mul(step(sin(time.mul(17)), 0));
   const nW = N.normalWorld, V = normalize(cameraPosition.sub(positionWorld)), fr = pow(float(1).sub(max(dot(nW, V), 0)), 4), rd = V.negate().sub(nW.mul(dot(V.negate(), nW).mul(2)));
-  const env = fieldAt(positionWorld.xz.add(rd.xz.mul(7)), 2).mul(smoothstep(-.6, .5, rd.y)).mul(.8), gl = max(max(paint.mul(.12), glass.mul(.22)), chrome.mul(.5));
-  m.emissiveNode = base.mul(cityLight(nW)).add(env.mul(gl.add(fr.mul(.55).mul(max(paint, glass)))))
+  const env = fieldAt(positionWorld.xz.add(rd.xz.mul(7)), 2).mul(smoothstep(-.6, .5, rd.y)).mul(.8), gl = max(max(paint.mul(.12), glass.mul(.05)), chrome.mul(.5));
+  m.emissiveNode = base.mul(cityLight(nW)).add(env.mul(gl.add(fr.mul(.5).mul(max(paint, glass.mul(.8))))))
     .add(vec3(1, .93, .8).mul(head).mul(drive).mul(5)).add(vec3(1, .03, .015).mul(tail).mul(drive.mul(2.2).add(.03))).add(vec3(1, .02, .02).mul(br).mul(fl.mul(9).add(.1))).add(vec3(.05, .15, 1).mul(bb).mul(fl2.mul(10).add(.1))).add(vec3(1, .55, .1).mul(sign).mul(1.6)).add(vec3(.5, .15, 0).mul(ind).mul(.1));
   return m;
 }
@@ -196,6 +199,6 @@ export function glowSprites(cap, { flat, map, size = 1 } = {}) {
 }
 export function skyMaterial() {
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }), d = normalize(positionGeometry), h = max(d.y, 0), n = texture(TEX.noise, d.xz.div(h.add(.18)).mul(.09)).b, n2 = texture(TEX.noise, d.xz.div(h.add(.18)).mul(.27)).g;
-  const cloud = smoothstep(.42, .72, n.mul(.75).add(n2.mul(.25))), g = exp(h.mul(-5.5));
-  m.colorNode = mix(vec3(.007, .01, .022), vec3(.075, .058, .062), g).add(vec3(.055, .042, .045).mul(cloud).mul(exp(h.mul(-1.6)))); return m;
+  const cloud = smoothstep(.36, .82, n.mul(.75).add(n2.mul(.25))), g = exp(h.mul(-5.5));
+  m.colorNode = mix(vec3(.007, .01, .022), vec3(.075, .058, .062), g).add(vec3(.03, .024, .028).mul(cloud).mul(exp(h.mul(-1.6)))); return m;
 }

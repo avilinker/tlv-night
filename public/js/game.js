@@ -16,7 +16,7 @@ export class Game {
   replan() { this.path = this.route(this.p.x, this.p.z, this.tg.x, this.tg.z).pts; }
   fine(k) { if (this.cd[k] > 0) return; const [t, a] = FINES[k]; this.cd[k] = k == 'speed' ? 14 : 9; this.money -= a; this.fines += a; this.t.siren = 6; this.s.bad(); const e = $('fine'); $('fineT').textContent = t; $('fineA').textContent = `${a}- ₪`; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); navigator.vibrate?.([60, 60, 60]); this.hudMoney(); }
   toast(t, c = '') { const e = $('toast'); e.textContent = t; e.className = 'show ' + c; clearTimeout(this.tt); this.tt = setTimeout(() => e.className = '', 2600); }
-  card() { const o = this.o, pk = this.phase == 'pick'; $('oPhase').textContent = pk ? 'איסוף' : 'מסירה'; $('oName').textContent = pk ? o.from : o.addr; $('oSub').textContent = pk ? `${o.st1} · ${o.food}` : o.food; $('oPay').textContent = `${o.pay} ₪`; $('order').className = pk ? 'pick' : 'drop'; }
+  card() { const o = this.o, pk = this.phase == 'pick'; $('oPhase').textContent = pk ? 'איסוף' : 'מסירה'; $('oName').textContent = pk ? o.from : o.addr; $('oSub').textContent = pk ? `${o.st1} · ${o.food}` : o.food; $('oPay').textContent = `${o.pay} ₪`; $('order').className = 'pane ' + (pk ? 'pick' : 'drop'); }
   hud(v) { document.body.classList.toggle('play', v); this.hudMoney(); } hudMoney() { $('money').textContent = `${this.money} ₪`; const s = this.stars; $('stars').textContent = s.length ? (s.reduce((a, b) => a + b, 0) / s.length).toFixed(1) : '5.0'; $('done').textContent = this.done; }
   update(dt) {
     if (!this.on) return; const p = this.p, o = this.o; for (const k in this.cd) this.cd[k] -= dt; this.clock += dt * .5; const d = Math.hypot(this.tg.x - p.x, this.tg.z - p.z); o.left -= dt;

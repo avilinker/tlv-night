@@ -4,7 +4,7 @@ import * as M from './materials.js';
 import { SHOPS, NEON, REST, mulberry } from './textures.js';
 
 const V3 = THREE.Vector3, lerp = (a, b, t) => a + (b - a) * t;
-const LAMP = { m: [255, 214, 168], s: [255, 190, 120], r: [255, 168, 84] };
+const LAMP = { m: [236, 222, 204], s: [255, 200, 140], r: [255, 168, 84] };
 export const LAMP_H = 7.4;
 
 // Growable mesh buffer. Colour is RGBA (alpha 0 = self-lit). uv cell index refers to the 4x4 prop atlas.
@@ -48,12 +48,12 @@ export class World {
   planShops() { // walk every shop-front edge once; the result feeds signs, light map and delivery points
     const R = mulberry(77); this.shops = []; this.doors = []; this.map.blds.forEach((b, bi) => { const p = b.p, n = p.length / 2; for (let k = 0; k < n; k++) { const f = +b.e[k]; if (f < 2) continue; const x0 = p[k * 2] / 10, z0 = p[k * 2 + 1] / 10, x1 = p[(k * 2 + 2) % p.length] / 10, z1 = p[(k * 2 + 3) % p.length] / 10, l = Math.hypot(x1 - x0, z1 - z0); if (l < 4) continue; const nx = (z1 - z0) / l, nz = -(x1 - x0) / l;
       if (f == 2) { if (l > 6) this.doors.push([(x0 + x1) / 2 + nx * 1.5, (z0 + z1) / 2 + nz * 1.5]); continue; }
-      const c = Math.max(1, Math.round(l / 7.5)); for (let q = 0; q < c; q++) { const t = (q + .5) / c, id = Math.floor(R() * SHOPS.length); this.shops.push({ x: lerp(x0, x1, t), z: lerp(z0, z1, t), nx, nz, w: Math.min(6, l / c * .8), id, vert: R() < .22, awn: R() < .42, on: R() < .88, r: R(), b: bi }); } } }); }
+      const c = Math.max(1, Math.round(l / 7.5)); for (let q = 0; q < c; q++) { const t = (q + .5) / c, id = Math.floor(R() * SHOPS.length); this.shops.push({ x: lerp(x0, x1, t), z: lerp(z0, z1, t), nx, nz, w: Math.min(6, l / c * .8), id, vert: R() < .55, awn: R() < .42, on: R() < .88, r: R(), b: bi }); } } }); }
   buildField(size) { // the city light map
     const [x0, z0, x1, z1] = this.b, W = size, H = Math.round(size * (z1 - z0) / (x1 - x0)), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), k = W / (x1 - x0); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
     const spr = {}, dab = (x, z, r, col, a) => { const key = col.join(); let s = spr[key]; if (!s) { s = spr[key] = document.createElement('canvas'); s.width = s.height = 64; const q = s.getContext('2d'), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 8; i++) { const t = i / 8, v = 1 / (1 + (t * 2.6) ** 2) * (1 - t * t); gr.addColorStop(t, `rgba(${col},${v})`); } q.fillStyle = gr; q.fillRect(0, 0, 64, 64); } g.globalAlpha = a; r *= k; g.drawImage(s, (x - x0) * k - r, (z - z0) * k - r, r * 2, r * 2); };
-    for (const l of this.lamps) dab(l.x + l.nx * 1.9, l.z + l.nz * 1.9, l.c == 'r' ? 17 : 20, LAMP[l.c], l.c == 'r' ? .62 : .72);
-    for (const s of this.shops) if (s.on) { dab(s.x + s.nx * 2.6, s.z + s.nz * 2.6, 7.5, [255, 206, 150], .33); dab(s.x + s.nx * 3, s.z + s.nz * 3, 9, NEON[s.id % 8], s.id % 3 == 0 ? .42 : .24); }
+    for (const l of this.lamps) dab(l.x + l.nx * 1.9, l.z + l.nz * 1.9, l.c == 'r' ? 17 : 20, LAMP[l.c], l.c == 'r' ? .6 : .6);
+    for (const s of this.shops) if (s.on) { dab(s.x + s.nx * 2.6, s.z + s.nz * 2.6, 7, [255, 206, 150], .3); dab(s.x + s.nx * 3, s.z + s.nz * 3, 11, NEON[s.id % 8], s.id % 3 == 0 ? .85 : .5); }
     const B = this.map.bus; for (let i = 0; i < B.length; i += 4) dab(B[i], B[i + 1], 8, [190, 220, 255], .5);
     for (let i = 0; i < this.doors.length; i++) if (i % 3 == 0) dab(this.doors[i][0], this.doors[i][1], 5, [255, 220, 170], .3);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; this.fieldTex = t; return t;
