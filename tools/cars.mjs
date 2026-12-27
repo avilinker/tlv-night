@@ -1,0 +1,31 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {MeshoptSimplifier as S} from 'meshoptimizer';import fs from 'fs';
+await S.ready;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
+const id=n=>/head ?light/i.test(n)?4:/tail/i.test(n)?5:/beacon red/i.test(n)?6:/beacon blue/i.test(n)?7:/destination/i.test(n)?10:/band|livery|taxi/i.test(n)?9:/paint/i.test(n)?1:/glass/i.test(n)?2:/chrome/i.test(n)?3:/plate/i.test(n)&&!/skid/.test(n)?8:/indicator/i.test(n)?11:0;
+const V={saloon:['v_saloon/v_saloon/props/v_saloon_sports_car_driver',9000],police:['v_police/v_police/props/v_police_sports_car_driver',9500],taxi:['v_taxi/v_taxi/props/v_taxi_sports_car_driver',9500],suv:['v_suv/v_suv/props/v_suv_suv_driver',9000],van:['v_van/v_van/props/v_van_suv_driver',5500],bus:['v_bus/v_bus/props/v_bus_suv_driver',8000],scooter:['rider/rider/props/rider_motorcycle',16000]};
+const O='/home/claude/tlv-night/public/models/';fs.mkdirSync(O,{recursive:true});
+for(const[k,[f,target]]of Object.entries(V)){
+ const d=await io.read('out/'+f+'.glb');const G={};let tot=0;
+ for(const n of d.getRoot().listNodes()){const m=n.getMesh();if(!m)continue;const M=n.getWorldMatrix();
+  for(const p of m.listPrimitives()){const mt=p.getMaterial();const nm=mt.getName();if(/upholstery|cabin/i.test(nm)&&k!='scooter'&&k!='bus')continue;
+   const i=id(nm),c=mt.getBaseColorFactor(),key=nm;const g=G[key]??={i,c,rough:mt.getRoughnessFactor(),pos:[],nor:[],idx:[]};
+   const P=p.getAttribute('POSITION'),N=p.getAttribute('NORMAL'),I=p.getIndices(),b=g.pos.length/3;const v=[];
+   for(let j=0;j<P.getCount();j++){P.getElement(j,v);g.pos.push(M[0]*v[0]+M[4]*v[1]+M[8]*v[2]+M[12],M[1]*v[0]+M[5]*v[1]+M[9]*v[2]+M[13],M[2]*v[0]+M[6]*v[1]+M[10]*v[2]+M[14]);
+    N.getElement(j,v);const q=[M[0]*v[0]+M[4]*v[1]+M[8]*v[2],M[1]*v[0]+M[5]*v[1]+M[9]*v[2],M[2]*v[0]+M[6]*v[1]+M[10]*v[2]],l=Math.hypot(...q)||1;g.nor.push(q[0]/l,q[1]/l,q[2]/l)}
+   if(I)for(let j=0;j<I.getCount();j++)g.idx.push(b+I.getScalar(j));else for(let j=0;j<P.getCount();j++)g.idx.push(b+j);
+   }}
+ for(const g of Object.values(G)){const m=new Map(),rp=[],rn=[],re=new Uint32Array(g.pos.length/3);for(let j=0;j<re.length;j++){const a=j*3,key=[0,1,2].map(q=>Math.round(g.pos[a+q]*1500)).join()+'|'+[0,1,2].map(q=>Math.round(g.nor[a+q]*3)).join();let q=m.get(key);if(q===undefined){q=rp.length/3;m.set(key,q);rp.push(g.pos[a],g.pos[a+1],g.pos[a+2]);rn.push(g.nor[a],g.nor[a+1],g.nor[a+2])}re[j]=q}g.idx=g.idx.map(i=>re[i]);g.pos=rp;g.nor=rn}
+ for(const g of Object.values(G))tot+=g.idx.length/3;const ratio=Math.min(1,target/tot);
+ const pos=[],nor=[],col=[],idx=[];let bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
+ for(const[nm,g]of Object.entries(G)){let ix=new Uint32Array(g.idx);
+  if(ratio<1){const r=/rubber|dark|chrome|trim|upholst/i.test(nm)?ratio*.7:ratio*1.7;const t=Math.floor(ix.length*Math.min(1,r)/3)*3;
+   const at=new Float32Array(g.nor);ix=S.simplifyWithAttributes(ix,new Float32Array(g.pos),3,at,3,[.25,.25,.25],null,t,.05,['Prune','Permissive'])[0]}
+  const map=new Map();for(const v of ix){let q=map.get(v);if(q===undefined){q=pos.length/3;map.set(v,q);pos.push(g.pos[v*3],g.pos[v*3+1],g.pos[v*3+2]);nor.push(g.nor[v*3],g.nor[v*3+1],g.nor[v*3+2]);col.push(...g.c.slice(0,3).map(x=>Math.min(255,Math.round(Math.pow(x,1/2.2)*255))),g.i);
+    for(let a=0;a<3;a++){bb[a]=Math.min(bb[a],pos[q*3+a]);bb[a+3]=Math.max(bb[a+3],pos[q*3+a])}}idx.push(q)}}
+ // binary: header nv,ni ; pos int16 mm-ish, normal int8, col u8, idx u16
+ const nv=pos.length/3,ni=idx.length;if(nv>65535)throw k;const sc=Math.max(...bb.map(Math.abs))/32767;
+ const b=Buffer.alloc(16+nv*6+nv*4+nv*4+ni*2);b.writeUInt32LE(nv,0);b.writeUInt32LE(ni,4);b.writeFloatLE(sc,8);let o=16;
+ for(const p of pos){b.writeInt16LE(Math.round(p/sc),o);o+=2}
+ for(let j=0;j<nv;j++){for(let a=0;a<3;a++)b.writeInt8(Math.round(nor[j*3+a]*127),o++);b.writeInt8(0,o++)}
+ for(const c of col)b.writeUInt8(c,o++);for(const x of idx){b.writeUInt16LE(x,o);o+=2}
+ fs.writeFileSync(O+k+'.bin',b);console.log(k,'tris',tot|0,'->',ni/3,'verts',nv,b.length,'bb',bb.map(x=>x.toFixed(2)).join(' '));
+}
