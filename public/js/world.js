@@ -76,7 +76,7 @@ export class World {
   }
   loadSdf(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); this.sdf = { d: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; const t = new THREE.DataTexture(new Uint8Array(this.sdf.d.buffer.slice(0)), c.width, c.height); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
   planShops() { // walk every shop-front edge once; the result feeds signs, light map and delivery points
-    const R = mulberry(77); this.shops = []; this.doors = []; this.map.blds.forEach((b, bi) => { const p = b.p, n = p.length / 2; for (let k = 0; k < n; k++) { const f = +b.e[k]; if (f < 2) continue; const x0 = p[k * 2] / 10, z0 = p[k * 2 + 1] / 10, x1 = p[(k * 2 + 2) % p.length] / 10, z1 = p[(k * 2 + 3) % p.length] / 10, l = Math.hypot(x1 - x0, z1 - z0); if (l < 4) continue; const nx = (z1 - z0) / l, nz = -(x1 - x0) / l;
+    const R = mulberry(77); this.shops = []; this.doors = []; this.map.blds.forEach((b, bi) => { if (b.mall) return; const p = b.p, n = p.length / 2; for (let k = 0; k < n; k++) { const f = +b.e[k]; if (f < 2) continue; const x0 = p[k * 2] / 10, z0 = p[k * 2 + 1] / 10, x1 = p[(k * 2 + 2) % p.length] / 10, z1 = p[(k * 2 + 3) % p.length] / 10, l = Math.hypot(x1 - x0, z1 - z0); if (l < 4) continue; const nx = (z1 - z0) / l, nz = -(x1 - x0) / l;
       if (f == 2) { if (l > 6) this.doors.push([(x0 + x1) / 2 + nx * 1.5, (z0 + z1) / 2 + nz * 1.5, bi]); continue; }
       const c = Math.max(1, Math.round(l / 7.5)); for (let q = 0; q < c; q++) { const t = (q + .5) / c, id = Math.floor(R() * SHOPS.length); this.shops.push({ x: lerp(x0, x1, t), z: lerp(z0, z1, t), nx, nz, w: Math.min(6, l / c * .8), id, vert: R() < .55, awn: R() < .42, on: R() < .88, r: R(), b: bi }); } } }); }
   buildField(size) { // the city light map
@@ -85,6 +85,7 @@ export class World {
     for (const l of this.lamps) dab(l.x + l.nx * 1.9, l.z + l.nz * 1.9, l.c == 'r' ? 21 : 20, LAMP[l.c], l.c == 'r' ? .74 : l.c == 'p' ? .8 : .62);
     for (const s of this.shops) if (s.on) { dab(s.x + s.nx * 2.6, s.z + s.nz * 2.6, 7, [255, 206, 150], .3); dab(s.x + s.nx * 3, s.z + s.nz * 3, 11, NEON[s.id % 8], s.id % 3 == 0 ? .62 : .34); }
     if (this.map.id == 'tlv') for (let k = 0; k < 8; k++) { const a = k * .785; dab(Math.cos(a) * 13, Math.sin(a) * 13, 11, k % 2 ? [255, 120, 60] : [70, 170, 255], .62); dab(Math.cos(a) * 21, Math.sin(a) * 21, 13, [255, 214, 160], .5); }
+    for (const m of this.malls || []) for (const o of [-5, 0, 5]) dab(m.x + m.nx * 4 + m.nz * o, m.z + m.nz * 4 - m.nx * o, 13, [255, 226, 184], .55);
     const B = this.map.bus; for (let i = 0; i < B.length; i += 4) dab(B[i], B[i + 1], 8, [190, 220, 255], .5);
     for (let i = 0; i < this.doors.length; i++) if (i % 3 == 0) dab(this.doors[i][0], this.doors[i][1], 5, [255, 220, 170], .3);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; this.fieldTex = t; return t;

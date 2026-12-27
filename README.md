@@ -16,6 +16,8 @@ Progression: XP levels unlock vehicles when test mode is off. Fuel and battery s
 
 Rendering: windows and doors are recessed in the facade shader with a sun shadow inside the recess; high quality adds screen-space ambient occlusion. Tree species (ficus-like, date palm, cypress) are assigned per street, not surveyed.
 
+On foot: about a third of the shops and every mall order are walk-in pickups. Stop at the blue P, walk (left stick or WASD, Shift or the round button to run, drag to look around), collect, and walk back. `foot.js` holds the walker and getting on and off; `mall.js` picks three large buildings per city, builds their entrances and one shared two-storey interior. Mall locations, names, shops and floor plans are invented; no real mall is depicted. `?ride` and test helpers work as before; rider clips come from `tools/clip2.mjs`.
+
 Radio: four stations composed live in WebAudio; no recordings or samples.
 
 The default time is the moving cycle (sunset, night, sunrise). Fixed day and night remain. Day and night (menu buttons, `?time=day`, `tlv-time`): by day one sun lights the city. Building and tree shade comes from a shadow-height map swept once at load from the building heights; on mid and high quality a small real-time shadow map around the rider adds vehicles, people and street furniture. Sky and sky lighting are procedural.
