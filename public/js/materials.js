@@ -14,7 +14,7 @@ export function initMaterials(tex, bounds, quality) {
   if (Q.reflect) { reflNode = reflector({ resolutionScale: Q.reflect, bounces: false, generateMipmaps: true }); reflNode.target.rotateX(-Math.PI / 2); }
 }
 export const mapUV = xz => xz.sub(B0).div(SZ);
-export const fieldAt = (xz, lod = 0) => { const t = texture(fieldT, mapUV(xz)).level(lod).rgb; return t.mul(t).mul(1.75).mul(U.field); };
+export const fieldAt = (xz, lod = 0) => { const t = texture(fieldT, mapUV(xz)).level(lod).rgb; return t.mul(t).mul(1.38).mul(U.field); };
 const hash = p => fract(sin(dot(p, vec2(12.9898, 78.233))).mul(43758.5453));
 const hash3 = p => fract(sin(vec3(dot(p, vec2(12.98, 78.23)), dot(p, vec2(39.35, 11.13)), dot(p, vec2(73.15, 52.23)))).mul(43758.54));
 // light arriving at a surface point: the map, sampled a little way out along the normal, fading with height
@@ -33,9 +33,9 @@ export function hazeNode() {
     const j = fract(sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233))).mul(43758.5453));
     const acc = vec3(0).toVar();
     for (let i = 0; i < n; i++) {
-      const t = far.mul(float(i).add(j).div(n)), p = cameraPosition.add(dir.mul(t));
+      const t = far.mul(float(i).add(j.mul(.7).add(.15)).div(n)), p = cameraPosition.add(dir.mul(t));
       const h = exp(abs(p.y.sub(4.2)).mul(-.22)).mul(step(-.2, p.y).mul(.65).add(.35));
-      acc.addAssign(fieldAt(p.xz, 2).mul(h).mul(exp(t.mul(-.012))));
+      acc.addAssign(fieldAt(p.xz, 3).mul(h).mul(exp(t.mul(-.012))));
     }
     const ins = acc.mul(far.div(n)).mul(.0046).mul(U.haze);
     return vec4(HAZE.add(ins.div(max(f, .02))), f);
@@ -93,7 +93,7 @@ export function facadeMaterial() {
   const sw = GH.mul(.86), tz = float(3.4).div(dir.z), bx = cu.mul(BW).add(dir.x.mul(tz)), by = cv.mul(GH).add(dir.y.mul(tz)), row = by.mul(2.3), it = bx.mul(mix(4, 9, hash(vec2(floor(row), seed)))).add(floor(row).mul(3.7)), ih = hash3(vec2(floor(it), floor(row).add(seed.mul(77)).add(bay.mul(9)))), hasItem = step(fract(row), ih.x.mul(.4).add(.5)).mul(step(.05, fract(it))).mul(step(.14, ih.z));
   const goods = mix(vec3(.09, .06, .04), mix(vec3(.75, .6, .42), ih, .38).mul(.34), hasItem).mul(smoothstep(.1, 1.6, by).mul(smoothstep(sw.add(.2), sw.sub(1), by)).mul(.75).add(.2)), led = smoothstep(.12, 0, abs(by.sub(sw.sub(.1)))).mul(1.6), inB = step(0, by).mul(step(by, sw));
   const front = smoothstep(.95, .8, cv.mul(GH)).mul(step(hash(vec2(floor(cu.mul(BW).mul(2.6).add(dir.x.mul(1.2))), seed.mul(7).add(bay))), .55)).mul(.75);
-  const shopIn = mix(rm.mul(.55), goods.add(vec3(1, .85, .6).mul(led)), inB.mul(.85)).mul(front.oneMinus()).mul(1.55);
+  const shopIn = mix(rm.mul(.8), goods.add(vec3(1, .85, .6).mul(led)), inB.mul(.85).mul(step(hash(vec2(seed.mul(3.3), floor(bay.div(2)))), .45))).mul(front.oneMinus()).mul(1.55);
   const emis = select(isShop.greaterThan(.5), shopIn, home).mul(warm).mul(on).mul(glass).mul(U.lit).mul(mix(.6, 1.25, hash(vec2(seed, fl.add(bay.mul(3))))));
   m.emissiveNode = emis.add(alb.mul(cityLight(nB)).mul(glass.oneMinus()));
   return m;
@@ -104,7 +104,7 @@ export function propMaterial(o = {}) {
   const g = texture(TEX.noise, positionWorld.xz.add(positionWorld.y).mul(.13)).b.mul(.55).add(.7), alb = c.rgb.mul(t.rgb).mul(g);
   m.colorNode = vec4(alb, t.a); m.emissiveNode = alb.mul(cityLight(N.normalWorld)).add(c.rgb.mul(t.rgb).mul(c.a.oneMinus()).mul(2.2)); return m; // colour alpha 0 = self-lit
 }
-export function signMaterial() { const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), t = texture(TEX.signs, uv()).rgb, fl = attribute('flick', 'float'); const f = select(fl.greaterThan(.93), step(.2, fract(sin(floor(time.mul(11)).add(fl.mul(400))).mul(437.5))), float(1)); m.colorNode = t.mul(t).mul(3.2).add(t.mul(.12)).mul(f.mul(.85).add(.15)); return m; }
+export function signMaterial() { const m = new THREE.MeshBasicNodeMaterial(), t = texture(TEX.signs, uv()).rgb, fl = attribute('flick', 'float'); const f = select(fl.greaterThan(.93), step(.2, fract(sin(floor(time.mul(11)).add(fl.mul(400))).mul(437.5))), float(1)); m.colorNode = t.mul(t).mul(3.2).add(t.mul(.12)).mul(f.mul(.85).add(.15)); return m; }
 export function cityMat(color, rough = .7, metal = 0, extra) { const m = std({ roughness: rough, metalness: metal }), c = N.color(color); m.colorNode = c; m.emissiveNode = c.mul(cityLight(N.normalWorld)); if (extra) m.emissiveNode = m.emissiveNode.add(extra); return m; }
 
 /* ---------- wet ground ---------- */
@@ -129,7 +129,7 @@ export function asphaltMaterial() {
   const seam = smoothstep(.05, .02, abs(fract(p.x.mul(.037).add(p.y.mul(.021)).add(n.b.mul(.15))).sub(.5).mul(20)).mul(.05)); // tar seams
   const alb = vec3(.105, .108, .118).mul(a.b.mul(1.1).add(.25)).mul(big.mul(.7).add(.6)).mul(mix(1, .5, pud)).mul(seam.mul(-.45).add(1));
   const nxz = a.rg.mul(2).sub(1).mul(mix(1, .07, pud));
-  m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, 1.15, nxz.y)))); wetSurface(m, alb, nxz, pud, mix(.42, .05, pud), 1); return m;
+  m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, 1.15, nxz.y)))); wetSurface(m, alb, nxz, pud, mix(.5, .34, pud), 1); return m;
 }
 export function pavementMaterial() {
   const m = std({}), p = positionWorld.xz, s = sdf(), d = s.r, bd = s.g, gr = s.b.mul(10).add(128).div(255);
@@ -141,7 +141,7 @@ export function pavementMaterial() {
   const base = mix(mix(pave, soil, yard), grass, smoothstep(.45, .6, gr)).mul(c.mul(.9).add(.3)).mul(smoothstep(-.4, 1.6, bd).mul(.55).add(.45)).mul(n.r.mul(.35).add(.75));
   const soft = max(yard.mul(.8), smoothstep(.45, .6, gr)), pud = smoothstep(.6, .72, n.b.add(n.g.mul(.08))).mul(soft.oneMinus()).mul(U.wet);
   const alb = base.mul(mix(.62, .4, pud)), nx = joint.oneMinus().mul(fade).mul(.35), nxz = fine.rg.sub(.5).mul(.35).add(nx.mul(f.sub(.5))).mul(pud.mul(.9).oneMinus());
-  m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, 1, nxz.y)))); wetSurface(m, alb, nxz, pud, mix(mix(.4, .9, soft), .07, pud), soft.mul(-.93).add(.8)); return m;
+  m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, 1, nxz.y)))); wetSurface(m, alb, nxz, pud, mix(mix(.5, .9, soft), .34, pud), soft.mul(-.8).add(.8)); return m;
 }
 export function curbMaterial() { // uv.x = metres along, uv.y = kind: 0 plain, 1 blue/white, 2 red/white
   const m = std({ roughness: .4 }), k = uv().y, s = step(.5, fract(uv().x.mul(.5))), nr = texture(TEX.noise, positionWorld.xz.mul(.2)).rgb;
