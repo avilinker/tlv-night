@@ -2,8 +2,8 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>משמרת לילה תל אביב</title>
-<meta name="claude:search" content="A 3D browser game in Hebrew: ride a delivery scooter through rainy night-time Tel Aviv, on real OpenStreetMap streets from Dizengoff Square to Rothschild Boulevard. Pick up food, deliver on time, avoid traffic and police fines. Works on phones with touch controls and on desktop, with a vertical cinematic camera.">
+<title>משמרת לילה</title>
+<meta name="claude:search" content="A 3D browser game in Hebrew: night delivery shifts on real OpenStreetMap streets in Tel Aviv, Jerusalem and Haifa. Ride a bicycle, e-bike, electric kick scooter, scooter, motorcycle or car. Pick up food, deliver on time, avoid traffic and police fines. Works on phones with touch controls and on desktop, with a vertical cinematic camera.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0f18">
 <link rel="stylesheet" href="fonts.css">
@@ -27,6 +27,13 @@ h1{font:400 clamp(58px,11.5vw,148px)/.88 "Secular One",Heebo,sans-serif;text-sha
 .opts button{background:none;font-size:15px;padding:6px 0;color:var(--dim)}
 kbd{font:700 14px Heebo;background:rgba(255,255,255,.14);border-radius:6px;padding:2px 8px;color:var(--ink)}
 .touch .keys{display:none}
+.chips{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;max-width:100%}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;background:rgba(10,16,26,.62);border-radius:12px;padding:8px 20px;font-size:17px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}
+.chips button[aria-pressed=true]{background:var(--ink);color:#10161f;box-shadow:none}
+.rides button{width:112px;padding:9px 6px 8px;display:grid;justify-items:center;gap:3px;font-size:14px;line-height:1.15;align-content:start}.rides svg{width:46px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#rideN{font-weight:700;margin-bottom:14px}
+@media(max-width:560px){.rides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.rides button{width:auto}.chips:not(.rides) button{flex:1;padding:8px 6px}#menu p{margin:10px 0 14px;font-size:16px}}
+@media(max-height:520px) and (orientation:landscape){.rides button{width:96px;padding:5px 4px}.rides svg{height:24px}.chips{margin-bottom:7px}#rideN{margin-bottom:7px;font-size:14px}#menu #blurb{display:none}#menu h1{font-size:44px;margin-bottom:8px}.opts{margin-top:6px}}
 /* loading */
 #load{position:absolute;inset:0;background:var(--night);display:flex;flex-direction:column;justify-content:flex-end;padding:calc(28px + var(--t)) calc(6vw + var(--r)) calc(54px + var(--b)) calc(6vw + var(--l));transition:opacity .9s .2s,visibility 0s 1.1s;z-index:5}
 .ready #load{opacity:0;visibility:hidden}
@@ -85,13 +92,16 @@ kbd{font:700 14px Heebo;background:rgba(255,255,255,.14);border-radius:6px;paddi
 </div>
 <div id="menu">
   <h1>משמרת לילה</h1>
-  <p>הגשם נגמר, תל אביב רעבה, והקטנוע שלך כבר מחומם. אספו משלוחים בין כיכר דיזנגוף לשדרות רוטשילד, ותגיעו לפני שהאוכל מתקרר.</p>
+  <p id="blurb"></p>
+  <div class="chips" role="group" aria-label="עיר"><button data-city="tlv">תל אביב</button><button data-city="jlm">ירושלים</button><button data-city="hfa">חיפה</button></div>
+  <div class="chips rides" role="group" aria-label="כלי רכב"><button data-ride="bike"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="9" cy="22" r="6"/><circle cx="31" cy="22" r="6"/><path d="M9 22l6-11h11l5 11M15 11l5 11 6-11M12 8h5M26 11l-2-4h5"/></svg><span>אופניים</span></button><button data-ride="ebike"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="9" cy="22" r="6"/><circle cx="31" cy="22" r="6"/><path d="M9 22l6-11h11l5 11M15 11l5 11M12 8h5M26 11l-2-4h5"/><path d="M22 10l-3 5h4l-3 5" stroke-width="2.6"/></svg><span>אופניים חשמליים</span></button><button data-ride="kick"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="8" cy="25" r="3"/><circle cx="32" cy="25" r="3"/><path d="M11 24h15L31 5M26 5h8M32 22l-2-9"/></svg><span>קורקינט חשמלי</span></button><button data-ride="scooter"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="9" cy="23" r="5"/><circle cx="32" cy="23" r="5"/><path d="M14 23h11l3-15h4M5 17c2-4 12-5 14 0l1 6M4 6h9v8H4zM28 8l4 13"/></svg><span>קטנוע</span></button><button data-ride="moto"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="8" cy="22" r="6"/><circle cx="32" cy="22" r="6"/><path d="M8 22l7-8h9l8 8M15 14l-5-3H5M24 14l-2-6h5M14 22h9l2-8"/></svg><span>אופנוע</span></button><button data-ride="car"><svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="11" cy="22" r="4"/><circle cx="30" cy="22" r="4"/><path d="M7 22H3v-6l6-2 4-6h13l6 7 5 1v6h-3M15 22h11M9 14h23M20 8v6"/></svg><span>רכב</span></button></div>
+  <div id="rideN" role="status"></div>
   <div class="row"><button id="go" disabled>יוצאים לדרך</button><button id="film" class="sec">מצלמה קולנועית 9:16</button></div>
   <div class="row opts"><label>איכות תמונה <select id="q"><option value="high">גבוהה</option><option value="mid">מאוזנת</option><option value="low">נמוכה</option></select></label><button id="mute2">השתקה / הפעלת קול</button><span class="keys"><kbd>W A S D</kbd> נהיגה, <kbd>רווח</kbd> בלם, <kbd>H</kbd> צופר, <kbd>Q</kbd> מבט לאחור, <kbd>C</kbd> מצלמה, <kbd>R</kbd> חזרה לכביש</span></div>
   <div id="osm">מפה: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">תורמי OpenStreetMap</a>. חנויות ומותגים בדויים.</div>
 </div>
 <div id="slow"><span>המשחק רץ לאט במכשיר הזה.</span><button id="slowB">הורדת איכות</button><button id="slowX">לא עכשיו</button></div>
-<div id="load"><b>משמרת לילה</b><div id="track"><div id="bar"></div></div><div id="loadT">טוענים את תל אביב</div><div id="err"></div></div>
+<div id="load"><b>משמרת לילה</b><div id="track"><div id="bar"></div></div><div id="loadT">טוענים</div><div id="err"></div></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

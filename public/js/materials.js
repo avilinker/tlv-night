@@ -8,7 +8,9 @@ export const U = { field: uniform(1), wet: uniform(1), haze: uniform(1), lit: un
 export let TEX = {}, B0, SZ, Q;
 let fieldT, reflNode;
 export const refl = () => reflNode;
-export function initMaterials(tex, bounds, quality) {
+let CITY = 'tlv';
+export function initMaterials(tex, bounds, quality, city) {
+  CITY = city;
   TEX = tex; Q = quality; fieldT = tex.field;
   B0 = vec2(bounds[0], bounds[1]); SZ = vec2(bounds[2] - bounds[0], bounds[3] - bounds[1]);
   if (Q.reflect) { reflNode = reflector({ resolutionScale: Q.reflect, bounces: false, generateMipmaps: true }); reflNode.target.rotateX(-Math.PI / 2); }
@@ -77,8 +79,10 @@ export function facadeMaterial() {
   const A = texture(TEX.facC, st).depth(N.int(layer.add(.5))).toVar(), M = texture(TEX.facN, st).depth(N.int(layer.add(.5))).toVar();
   const wuv = vec2(u.mul(BW), y), pl = texture(TEX.plasterC, wuv.mul(.42)).rgb, pn = texture(TEX.plasterN, wuv.mul(.42)).rgb.mul(2).sub(1), big = texture(TEX.noise, wuv.mul(vec2(.021, .017)).add(seed)).rgb, streak = texture(TEX.noise, wuv.mul(vec2(.11, .006)).add(seed.mul(3))).r;
   const own = M.a, glass = A.a;
+  // Jerusalem stone: coursed blocks with chiselled faces
+  const sr = wuv.y.mul(3.1), sc = wuv.x.mul(1.75).add(floor(sr).mul(.37)), sf = vec2(fract(sc), fract(sr)), sj = min(min(sf.x, sf.x.oneMinus()).mul(1.7), min(sf.y, sf.y.oneMinus())), far = smoothstep(55, 18, length(cameraPosition.sub(positionWorld))), stone = CITY == 'jlm' ? mix(float(.93), smoothstep(.015, .06, sj).mul(.32).add(.68).mul(hash(vec2(floor(sc), floor(sr))).mul(.24).add(.86)), far) : float(1);
   const grime = mix(.55, 1, smoothstep(0, 2.2, y)).mul(mix(1, .62, smoothstep(.52, .8, streak).mul(smoothstep(top.sub(9), top, y)))).mul(big.b.mul(.5).add(.72));
-  const wall = tint.mul(pl.r.mul(.9).add(.3)).mul(grime), alb = mix(A.rgb.mul(wall), A.rgb.mul(.9), own).toVar();
+  const wall = tint.mul(pl.r.mul(.9).add(.3)).mul(grime).mul(stone), alb = mix(A.rgb.mul(wall), A.rgb.mul(.9), own).toVar();
   m.colorNode = alb;
   const nT = vec3(M.r.mul(2).sub(1).add(pn.x.mul(.45).mul(own.oneMinus())), M.g.mul(2).sub(1).add(pn.y.mul(.45).mul(own.oneMinus())), 1);
   const nB = normalize(T.mul(nT.x).add(vec3(0, 1, 0).mul(nT.y)).add(nW.mul(nT.z)));

@@ -14,3 +14,5 @@ for n,base,b,c,l in [('saloon','sports_car','saloon','#ffffff','none'),('police'
 import random
 peds=[('p1','The Cool Kid'),('p2','The Party Girl'),('p3','Detective'),('p4','Businesswoman'),('p5','The Gym Instructor'),('p6','The Photographer'),('p7','Teen'),('p8','Elder'),('p9','The Getaway Driver'),('p10','The Gallery Owner')]
 for n,p in peds: w(n,p,weapon='none',vehicle='none')
+w('r_bike','The Dispatch Rider',detail='medium',vehicle='bicycle',vehicleStyle=veh(color='#14b8a6',accent='#101316'))
+w('r_moto','The Dispatch Rider',detail='medium',vehicle='motorcycle',vehicleStyle=dict(veh(color='#14b8a6',accent='#101316'),variant='sport'))

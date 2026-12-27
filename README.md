@@ -1,15 +1,15 @@
-# משמרת לילה תל אביב
+# משמרת לילה
 
-A 3D night-shift delivery game on the real streets of Tel Aviv (Dizengoff Square to Rothschild Boulevard).
+A 3D night-shift delivery game on the real streets of central Tel Aviv, Jerusalem and Haifa. Six vehicles: bicycle, e-bike, kick scooter, scooter, motorcycle, car.
 
 Run: `python3 -m http.server -d public 8000`, then open http://localhost:8000. No build step.
-Options: `?q=high|mid|low`, `?webgl` (force WebGL 2), `?webgpu` (force WebGPU on a phone), `?touch`.
+Options: `?q=high|mid|low`, `?webgl` (force WebGL 2), `?webgpu` (force WebGPU on a phone), `?touch`, `?city=tlv|jlm|hfa`, `?ride=bike|ebike|kick|scooter|moto|car`.
 
-- `public/js/world.js` city builder, `materials.js` TSL shading and the light map, `traffic.js` cars, signals, people, `player.js` scooter, `game.js` rules, `cine.js` film camera.
+- `public/js/world.js` city builder, `materials.js` TSL shading and the light map, `traffic.js` cars, signals, people, `player.js` riding physics, `vehicles.js` the garage, `game.js` rules, `cine.js` film camera.
 - `tools/map/` turned OpenStreetMap's rendered map into footprints and street lines; `tools/cars.mjs`, `tools/peds.mjs` optimise models; `tools/shot.py` drives the game in headless Chrome.
 
 ## What is real and what is estimated
-Building footprints, street lines and names, one-way directions, signal and bus-stop positions were traced from openstreetmap.org map views (© OpenStreetMap contributors, ODbL; the derived `public/map.json` and `public/sdf.webp` are under ODbL too). Accuracy is about half a metre. Building heights, facades, trees, lamps, parked cars, shop fronts and house numbers are generated. All shops and brands are invented.
+Building footprints, street lines and names, one-way directions, signal and bus-stop positions were traced from openstreetmap.org map views (© OpenStreetMap contributors, ODbL; the derived `public/map-*.json` and `public/sdf-*.webp` are under ODbL too). Accuracy is about half a metre. Terrain is flat: the hills of Jerusalem and Haifa are not modelled. Jaffa Road, Ben Yehuda and part of King George in Jerusalem are ridable pedestrian streets. Building heights, facades, trees, lamps, parked cars, shop fronts and house numbers are generated. All shops and brands are invented.
 
 ## Assets
 - Poly Haven, CC0: Night HDRI, bark_brown_02, painted plaster and smooth_concrete_floor textures.
