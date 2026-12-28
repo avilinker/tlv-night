@@ -2,6 +2,8 @@
 
 A 3D night-shift delivery game on the real streets of central Tel Aviv, Jerusalem, Haifa, Kfar Saba, Ra'anana and Be'er Sheva. Six vehicles: bicycle, e-bike, kick scooter, scooter, motorcycle, car.
 
+Play: https://avilinker.github.io/tlv-night/ (served from the `gh-pages` branch, which holds the contents of `public/`).
+
 Run: `python3 -m http.server -d public 8000`, then open http://localhost:8000. No build step.
 Options: `?q=high|mid|low`, `?webgl` (force WebGL 2), `?webgpu` (force WebGPU on a phone), `?touch`, `?city=tlv|jlm|hfa|ksb|rnn|bsv`, `?time=day|night|cycle`, `?wx=auto|dry|rain`, `?ride=bike|ebike|kick|scooter|moto|car`.
 
