@@ -34,3 +34,7 @@ Building footprints, street lines and names, one-way directions, signal and bus-
 - Pedestrians: `tools/people.py` + `tools/peds2.mjs` (ara3d, MakeHuman data). Hatchback is reshaped from the saloon at load.
 - ara3d (MIT): vehicle bodies. three.js (MIT). Fonts: Heebo, Secular One, Suez One, Karantina, Varela Round (OFL).
 - Asphalt, facades, signs, leaves: generated for this project.
+
+## Saved progress
+`public/js/store.js` keeps settings, money, level, upgrades and the running shift (position, clock, orders) in the browser and, inside Claude, in the player's private row of the artifact database (`data/users/<id>/save`). The newer copy wins at start.
+If the mall interior cannot be built on a device, or the last attempt closed the page, the order is brought out to the door. A lost graphics context or a repeated error shows a "continue" screen that reloads into the same shift.
