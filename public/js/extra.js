@@ -5,7 +5,7 @@ import { MB } from './world.js';
 import { mulberry } from './textures.js';
 import { SPEC } from './vehicles.js';
 const $ = i => document.getElementById(i), rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)], cl = (v, a, b) => Math.max(a, Math.min(b, v));
-export const UNLOCK = { bike: 1, kick: 1, ebike: 2, scooter: 3, moto: 5, car: 7 };
+export const UNLOCK = { bike: 1, kick: 1, ebike: 1, scooter: 3, moto: 5, car: 7 };
 const RANK = ['', 'מתלמד', 'שליח', 'שליח זריז', 'שליח ותיק', 'רץ לילה', 'מומחה כבישים', 'אלוף השכונה', 'אלוף העיר', 'כוכב', 'אגדה'];
 export const RANGE = { ebike: 4300, kick: 3300, scooter: 6600, moto: 5600, car: 5200 };
 const RIVALS = ['דני', 'רוני', 'שחף', 'מאיה', 'טל'];
@@ -20,7 +20,7 @@ export class Extra {
   /* ---- levels and missions ---- */
   get level() { return Math.min(10, 1 + Math.floor(Math.sqrt(this.xp / 70))); } get rank() { return RANK[this.level]; }
   get bar() { const l = this.level; if (l >= 10) return 1; const a = 70 * (l - 1) ** 2, b = 70 * l ** 2; return (this.xp - a) / (b - a); }
-  unlocked(k) { return this.g.admin || this.level >= UNLOCK[k]; }
+  unlocked(k) { return this.level >= UNLOCK[k]; }
   addXp(n) { const l = this.level; this.xp += Math.round(n); if (this.level > l) { const L = this.level, bonus = 30 * L, nw = Object.keys(UNLOCK).filter(k => UNLOCK[k] == L).map(k => SPEC[k].name); this.g.money += bonus; setTimeout(() => { this.g.toast(`דרגה ${L}: ${this.rank}! בונוס ${bonus} ₪${nw.length ? `. נפתח: ${nw.join(' ו')}` : ''}`, 'good'); this.g.s.good(); }, 2900); this.onLevel?.(); } }
   start() { this.streak = 0; this.newMissions(); }
   newMissions() { const P = POOL.filter(m => m.id != 'rain' || this.g.sky?.wx != 'dry'); this.mis = []; while (this.mis.length < 3) { const m = pick(P); if (this.mis.some(q => q.id == m.id)) continue; const n = pick(m.n); this.mis.push({ id: m.id, n, text: m.t(n), pay: Math.round(m.pay * (.8 + .35 * n / m.n[0])), have: 0, done: false }); } }
@@ -41,7 +41,7 @@ export class Extra {
   goStation() { const s = this.nearest(); if (!s) return; this.g.focus({ fuel: true, tg: s.tg, phase: 'fuel', left: 1e9, full: 1e9, kind: s.kind, street: s.e.n }); this.g.phone(false); }
   drive(dt) { const g = this.g, p = g.p, k = this.kindOf(p.kind); if (!k) { p.limp = false; return; } const f0 = this.fuel[p.kind]; let f = f0 - Math.abs(p.v) * dt / (RANGE[p.kind] * (1 + .3 * (g.up.tank || 0))) * (.65 + .5 * p.in.gas); const s = this.stations.find(s => s.kind == k && Math.hypot(s.tg.x - p.x, s.tg.z - p.z) < 5.5); if (s && Math.abs(p.v) < 1 && f < .995) { const add = Math.min(1 - f, dt * .28); f += add; this.cost = (this.cost || 0) + add * (k == 'bat' ? 16 : 28); this.fill = 1; if ((this.ft = (this.ft || 0) + dt) > .35) { this.ft = 0; g.s.tone(420 + f * 500, .06, 'triangle', .06); } if (f >= .995) { f = 1; this.paid(k); } } else if (this.fill) this.paid(k);
     this.fuel[p.kind] = Math.max(0, f); p.limp = f <= .002; const word = k == 'bat' ? 'הסוללה' : 'הדלק'; if (f0 > .2 && f <= .2) g.toast(`${word} ${k == 'bat' ? 'נחלשת' : 'אוזל'}. התחנות מסומנות במפה`, 'bad'); if (f0 > .002 && f <= .002) g.toast(`${word} ${k == 'bat' ? 'נגמרה' : 'נגמר'}. ממשיכים לאט עד לתחנה`, 'bad'); }
-  paid(k) { const c = Math.round(this.cost || 0); this.cost = 0; this.fill = 0; if (!c) return; const g = this.g; if (!g.admin) g.money -= c; g.toast(`${k == 'bat' ? 'סוללה טעונה' : 'המכל מלא'}. ${g.admin ? '' : `ירדו ${c} ₪`}`, 'good'); g.hudMoney(); g.save(); if (g.cur?.fuel) g.focus(g.nextJob()); }
+  paid(k) { const c = Math.round(this.cost || 0); this.cost = 0; this.fill = 0; if (!c) return; const g = this.g; g.money -= c; g.toast(`${k == 'bat' ? 'סוללה טעונה' : 'המכל מלא'}. ירדו ${c} ₪`, 'good'); g.hudMoney(); g.save(); if (g.cur?.fuel) g.focus(g.nextJob()); }
 
   /* ---- road events ---- */
   events(dt) { const g = this.g; if ((this.te -= dt) > 0) return; this.te = 40 + Math.random() * 45; if (Math.random() < .5 && this.closed.length < 2) this.close(); else { const j = g.jobs.find(j => j.phase == 'drop' && !j.moved && !j.urgent && Math.hypot(j.tg.x - g.p.x, j.tg.z - g.p.z) > 140); if (j) this.move(j); } }

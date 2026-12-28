@@ -10,9 +10,8 @@ Options: `?q=high|mid|low`, `?webgl` (force WebGL 2), `?webgpu` (force WebGPU on
 
 Phone (P or the teal button): pick orders, carry several at once, buy upgrades. Money, upgrades and paint are kept in localStorage (`tlv-save`). Interiors, entry codes and flat numbers are invented; the floor never exceeds the estimated height of the building.
 
-Test mode (menu checkbox, on by default for now, `tlv-admin` in localStorage): no fines, purchases are free, real balance untouched.
 
-Progression: XP levels unlock vehicles when test mode is off. Fuel and battery stations, roadworks and the rival couriers are invented. Before sharing the game, turn off the test-mode default and hide its checkbox.
+Progression: XP levels unlock vehicles; bikes, e-bikes and kick scooters are open from the start. Fuel and battery stations, roadworks and the rival couriers are invented.
 
 Rendering: windows and doors are recessed in the facade shader with a sun shadow inside the recess; high quality adds screen-space ambient occlusion. Tree species (ficus-like, date palm, cypress) are assigned per street, not surveyed.
 

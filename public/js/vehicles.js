@@ -6,9 +6,9 @@ import { parseBin } from './traffic.js';
 const V3 = THREE.Vector3, K = [.05, .06, .06, 1], S = [.42, .43, .45, 1], TEAL = [.012, .42, .37];
 // max/acc/br m/s; turn, kt steering; r,f,b collision circle radius and front/back offsets; ref = planning speed; range = order length
 export const SPEC = {
-  bike: { name: 'אופניים', kmh: 22, max: 6.6, acc: 2.2, br: 6, turn: 2.2, kt: .1, r: .3, f: .7, b: .2, cam: 4.1, h: 1.95, lamp: [0, .9, .7], tail: [0, .74, -.3], snd: 'pedal', pay: 1.3, ref: 3.6, range: [150, 420], light: 34 },
-  ebike: { name: 'אופניים חשמליים', kmh: 25, max: 7.55, acc: 3.6, br: 7, turn: 2.2, kt: .1, r: .3, f: .7, b: .2, cam: 4.1, h: 1.95, lamp: [0, .9, .7], tail: [0, .74, -.3], snd: 'motor', pay: 1.15, ref: 4.4, range: [180, 520], light: 42 },
-  kick: { name: 'קורקינט חשמלי', kmh: 25, max: 7.55, acc: 3, br: 6.5, turn: 2.4, kt: .12, r: .28, f: .4, b: .35, cam: 3.9, h: 2.1, lamp: [0, .95, .47], tail: [0, .3, -.66], snd: 'motor', pay: 1.2, ref: 4.4, range: [180, 520], light: 36 },
+  bike: { lite: 1, name: 'אופניים', kmh: 22, max: 6.6, acc: 2.2, br: 6, turn: 2.2, kt: .1, r: .3, f: .7, b: .2, cam: 4.1, h: 1.95, lamp: [0, .9, .7], tail: [0, .74, -.3], snd: 'pedal', pay: 1.3, ref: 3.6, range: [150, 420], light: 34 },
+  ebike: { name: 'אופניים חשמליים', kmh: 45, lite: 1, max: 12.8, acc: 5.6, br: 8.5, turn: 2.2, kt: .1, r: .3, f: .7, b: .2, cam: 4.1, h: 1.95, lamp: [0, .9, .7], tail: [0, .74, -.3], snd: 'motor', pay: 1.15, ref: 5.6, range: [180, 700], light: 42 },
+  kick: { name: 'קורקינט חשמלי', kmh: 45, lite: 1, max: 12.8, acc: 5.2, br: 8, turn: 2.4, kt: .12, r: .28, f: .4, b: .35, cam: 3.9, h: 2.1, lamp: [0, .95, .47], tail: [0, .3, -.66], snd: 'motor', pay: 1.2, ref: 5.6, range: [180, 700], light: 36 },
   scooter: { name: 'קטנוע', kmh: 65, max: 21.5, acc: 5.4, br: 11, turn: 1.9, kt: .125, r: .36, f: .5, b: .4, cam: 4.5, h: 1.95, lamp: [0, 1, .64], tail: [0, .87, -1.05], snd: 'engine', pay: 1, ref: 6.2, range: [240, 850], light: 60 },
   moto: { name: 'אופנוע', kmh: 110, max: 40, acc: 8.6, br: 13, turn: 1.8, kt: .115, r: .4, f: .75, b: .55, cam: 4.8, h: 1.95, lamp: [0, .97, .78], tail: [0, .84, -1.08], snd: 'moto', pay: .95, ref: 7.4, range: [350, 1200], light: 75, heavy: 1 },
   car: { name: 'רכב', kmh: 100, max: 36, acc: 5.6, br: 12, turn: 1.25, kt: .075, r: .95, f: 1.3, b: 1.3, cam: 7, h: 2.75, lamp: [.68, .66, 2.2], tail: [.68, .82, -2.25], snd: 'car', pay: .9, ref: 6.8, range: [350, 1200], light: 90, heavy: 1, car: 1, cs: 1.75 },
