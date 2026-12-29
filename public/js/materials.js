@@ -6,7 +6,7 @@ import * as HL from './hills.js';
 const { Fn, vec2, vec3, vec4, float, uv, attribute, texture, positionWorld, normalWorldGeometry, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, uniform, mix, smoothstep, step, fract, floor, sin, dot, max, min, abs, pow, exp, length, normalize, clamp, reflector, select, time, screenCoordinate, positionGeometry, instanceIndex, varying, normalMap } = N;
 
 const v3u = () => uniform(new THREE.Vector3());
-export const U = { pod: uniform(0), pst: uniform(0), day: uniform(0), over: uniform(0), rain: uniform(0), wetS: uniform(1), glow: uniform(0), mixS: uniform(1), top: v3u(), mid: v3u(), hor: v3u(), up: v3u(), dn: v3u(), sun: uniform(new THREE.Vector3(-.42, .85, .31)), sunC: v3u(), field: uniform(1), wet: uniform(1), haze: uniform(1), lit: uniform(1) };
+export const U = { pod: uniform(0), pst: uniform(0), day: uniform(0), over: uniform(0), rain: uniform(0), wetS: uniform(1), glow: uniform(0), mixS: uniform(1), top: v3u(), mid: v3u(), hor: v3u(), up: v3u(), dn: v3u(), sun: uniform(new THREE.Vector3(-.42, .85, .31)), sunC: v3u(), field: uniform(1), wet: uniform(1), haze: uniform(1), fog: uniform(0), flash: uniform(0), wind: uniform(0), lit: uniform(1) };
 export let TEX = {}, B0, SZ, Q;
 let fieldT, reflNode;
 export const refl = () => reflNode;
@@ -44,20 +44,20 @@ const toView = nW => cameraViewMatrix.mul(vec4(nW, 0)).xyz;
 
 /* ---------- fog + in-scattered light: short march through the light map ---------- */
 export function hazeNode() {
-  const dayFog = (d, L) => { const s = pow(max(dot(d.div(max(L, .01)), U.sun), 0), 6); return [U.hor.add(U.sunC.mul(s).mul(.034)), float(1).sub(exp(L.mul(-1.3 / FAR).mul(U.over.mul(1.1).add(1)))).mul(smoothstep(4, 60, L))]; };
+  const dayFog = (d, L) => { const s = pow(max(dot(d.div(max(L, .01)), U.sun), 0), 6); return [U.hor.add(U.sunC.mul(s).mul(.034)), float(1).sub(exp(L.mul(-1.3 / FAR).mul(U.over.mul(1.1).add(1).add(U.fog.mul(FAR / 62))))).mul(smoothstep(mix(float(4), float(1), U.fog), mix(float(60), float(14), U.fog), L))]; };
   if (!NIGHT) { const d = positionWorld.sub(cameraPosition), L = length(d), [c, f] = dayFog(d, L); return N.fog(c, f); }
-  const HAZE = vec3(.017, .02, .034);
+  const HAZE = mix(vec3(.017, .02, .034), vec3(.062, .058, .06), U.fog);
   const fn = Fn(() => {
-    const d = positionWorld.sub(cameraPosition), L = length(d), f = float(1).sub(exp(L.mul(-.0036).mul(U.haze))).toVar();
-    const far = min(L, 120), n = Q.haze, dir = d.div(max(L, .001));
+    const d = positionWorld.sub(cameraPosition), L = length(d), f = float(1).sub(exp(L.mul(-.0036).mul(U.haze.add(U.fog.mul(6.2))))).toVar();
+    const far = min(L, mix(float(120), float(38), U.fog)), n = Q.haze, dir = d.div(max(L, .001));
     const j = fract(sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233))).mul(43758.5453));
     const acc = vec3(0).toVar();
     for (let i = 0; i < n; i++) {
       const t = far.mul(float(i).add(j.mul(.7).add(.15)).div(n)), p = cameraPosition.add(dir.mul(t));
       const h = exp(abs(p.y.sub(4.2)).mul(-.22)).mul(step(-.2, p.y).mul(.65).add(.35));
-      acc.addAssign(fieldAt(p.xz, 3).mul(h).mul(exp(t.mul(-.012))));
+      acc.addAssign(fieldAt(p.xz, 3).mul(h).mul(exp(t.mul(U.fog.mul(-.045).sub(.012)))));
     }
-    const ins = acc.mul(far.div(n)).mul(.0046).mul(U.haze);
+    const ins = acc.mul(far.div(n)).mul(.0046).mul(U.haze).mul(U.fog.mul(.6).add(1));
     const nc = HAZE.add(ins.div(max(f, .02))); if (!DAY) return vec4(nc, f); const [dc, df] = dayFog(d, L); return vec4(mix(nc, dc.add(ins.div(max(df, .02)).mul(.6)), U.day), mix(f, df, U.day));
   })().toVar();
   return N.fog(fn.rgb, fn.a);
@@ -204,7 +204,7 @@ export function markingMaterial() {
 
 /* ---------- vegetation ---------- */
 // gusts travel across the city; everything on a tree leans together, leaves also flutter
-const sway = () => { const p = N.positionLocal, r = N.modelWorldMatrix.mul(vec4(p, 1)).xz, g = sin(time.mul(.55).add(r.x.mul(.045)).add(r.y.mul(.03))).mul(.5).add(.6).add(U.rain.mul(.8)), k = pow(max(p.y.sub(1.4), 0).div(8), 1.5).mul(g); return vec3(sin(time.mul(1.15).add(r.x.mul(.21))).mul(.09).add(.06), 0, sin(time.mul(.93).add(r.y.mul(.23))).mul(.08)).mul(k); };
+const sway = () => { const p = N.positionLocal, r = N.modelWorldMatrix.mul(vec4(p, 1)).xz, g = sin(time.mul(.55).add(r.x.mul(.045)).add(r.y.mul(.03))).mul(.5).add(.6).add(U.rain.mul(.8)).add(U.wind.mul(2.4)), k = pow(max(p.y.sub(1.4), 0).div(8), 1.5).mul(g); return vec3(sin(time.mul(1.15).add(r.x.mul(.21))).mul(.09).add(.06), 0, sin(time.mul(.93).add(r.y.mul(.23))).mul(.08)).mul(k); };
 export function leafMaterial() {
   const m = std({ alphaTest: .4, side: THREE.DoubleSide, roughness: .5 }), t = texture(TEX.leaf, uv()), c = attribute('color', 'vec3'), p = positionWorld, n = N.normalWorld, V = normalize(cameraPosition.sub(p));
   const raw = t.rgb.mul(c), lum = dot(raw, vec3(.3, .6, .1)), alb = mix(vec3(lum), raw, .86).mul(vec3(.8, .72, .62)), f = fieldAt(p.xz, 2).mul(exp(max(p.y.sub(5), 0).mul(-.2))), l = N.positionLocal, inner = c.g.mul(1.1).sub(.12).clamp(.18, 1);
@@ -268,5 +268,5 @@ export function skyMaterial() {
     const low = exp(h.mul(-6.5)), base = mix(mix(U.mid, U.top, smoothstep(.15, .85, h)), U.hor, low.mul(mix(float(1), az.mul(.75).add(.25), U.glow))), dens = n.mul(.52).add(n2.mul(.28)).add(n3.mul(.24)), cov = U.over.mul(.42), cl = smoothstep(float(.535).sub(cov), float(.8).sub(cov), dens).mul(smoothstep(.02, .16, h)), lit = mix(vec3(1.12, 1.1, 1.06), vec3(1.25, .56, .3), U.glow), shade = mix(lit, U.mid.mul(.55).add(U.up.mul(.95)), max(smoothstep(.6, .86, dens), U.over.mul(.85)));
     return mix(base, shade, cl.mul(.85)).add(vec3(1, .5, .2).mul(pow(s, 5).mul(.55).mul(U.glow))).add(U.sunC.mul(.2).mul(pow(s, 9).mul(.16).add(pow(s, 90).mul(.35)).add(smoothstep(.9994, .9998, s).mul(14)).mul(cl.mul(-.6).add(1))));
   };
-  m.flat = true; m.colorNode = dn(night, day); return m;
+  const nF = () => mix(night(), vec3(.07, .066, .068), U.fog.mul(exp(h.mul(-1.2)).mul(.25).add(.72))), dF = () => mix(day(), U.hor, U.fog.mul(.97)); m.flat = true; m.colorNode = dn(nF, dF).add(vec3(.5, .56, .78).mul(U.flash).mul(h.mul(.7).add(.35))); return m;
 }
