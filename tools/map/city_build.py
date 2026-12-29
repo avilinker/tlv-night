@@ -15,7 +15,7 @@ F=np.load('F.npy');L=np.load('L.npy');Fl=np.load('Fl.npy');H,W=Fl.shape
 o_=ORIGIN[C];CX,CY=off[o_[0]][0]+o_[1],off[o_[0]][1]+o_[2]   # Dizengoff Square = world origin
 def w2(p): return ((p[0]-CX)*K,(p[1]-CY)*K)   # x east, z south
 # --- centre lines
-rd=np.isin(Fl,[4,5,7]); rd=nd.binary_closing(rd,iterations=7 if C in('ksb','rnn','bsv') else 3)   # Kfar Saba: bridge the Weizmann median, drawn as two carriageways
+rd=np.isin(Fl,[4,5,7]+([16,17] if C in('elt','nty','asd','rsh') else [])); rd=nd.binary_closing(rd,iterations=7 if C in('ksb','rnn','bsv','nty','asd','rsh','elt') else 3)   # Kfar Saba: bridge the Weizmann median, drawn as two carriageways
 dt=nd.distance_transform_edt(rd)
 cost=np.where(rd,1+6/(1+dt),14.0); cost[np.isin(Fl,[1,14])]=45
 roads=[]
@@ -165,6 +165,24 @@ for cls in (6,8,13):
         p=Polygon([w2(q[0]) for q in c]).buffer(0).simplify(.8).difference(unary_union([e['g'].buffer(rw(e)+.6) for e in edges]))
         for g in ([p] if p.geom_type=='Polygon' else getattr(p,'geoms',[])):
             if g.area>60: green.append(g)
+sea=[];sand=[]
+if C in('nty','elt','asd'):
+    raw=M[:,:,::-1].astype(int);near=lambda c,t:np.abs(raw-np.array(c)).max(2)<t
+    wm=near((170,211,223),7);sm=near((255,241,186),7)|near((245,233,198),7)
+    known=F>0
+    for m,out_,mn in ((wm,sea,2500),(sm,sand,900)):
+        idx=nd.distance_transform_edt(~known,return_distances=False,return_indices=True);m=m[tuple(idx)]   # behind the page's search box
+        m=np.pad(m,900,mode='edge');m=cv2.morphologyEx(m.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((19,19),np.uint8));m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((9,9),np.uint8));cs,_=cv2.findContours(m.astype(np.uint8),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)
+        for c in cs:
+            if cv2.contourArea(c)<mn/K/K: continue
+            g=Polygon([w2((q[0][0]-900,q[0][1]-900)) for q in c]).buffer(0).simplify(.7)
+            if out_ is sand and sea: g=g.buffer(1.5)
+            g=g.difference(unary_union([e['g'].buffer(rw(e)+3) for e in edges]))
+            for h in ([g] if g.geom_type=='Polygon' else getattr(g,'geoms',[])):
+                if h.area>mn: out_.append(Polygon(h.exterior))
+    seaU=unary_union(sea) if sea else Polygon();sand=[h for g in sand for h in [g.difference(seaU)] if h.geom_type=='Polygon' and h.area>400]
+    blds=[b for b in blds if not b.intersects(seaU)];green=[g for g in green if not g.intersects(seaU)]
+    print('sea',[round(g.area) for g in sea],'sand',[round(g.area) for g in sand])
 bus=[]
 
 import random
@@ -199,9 +217,9 @@ for bi,b in enumerate(blds):
     f={'m':rng2.choice([4,4,5,5,6,7]),'s':rng2.choice([3,4,4,5,6]),'r':rng2.choice([3,3,4,4,5]),'x':rng2.choice([2,3,3,4]),'p':rng2.choice([2,3,3,4,5])}[cl]
     if A<90: f=min(f,3)
     if A>2500: f=5
-    ty=rng2.choices([0,1,2],[0,.42,.58] if C=='jlm' else [.12,.8,.08] if C in('ksb','rnn') else [.2,.5,.3] if C=='bsv' else [.4,.45,.15])[0]     # 0 bauhaus, 1 later apartment block, 2 eclectic
+    ty=rng2.choices([0,1,2],[0,.42,.58] if C=='jlm' else [.12,.8,.08] if C in('ksb','rnn','nty','asd','rsh') else [.2,.5,.3] if C in('bsv','elt') else [.4,.45,.15])[0]     # 0 bauhaus, 1 later apartment block, 2 eclectic
     south=A>700 and near.distance(b)<30 and rng2.random()<(.10 if C=='jlm' else .07)
-    if south: f=rng2.randint(8,12) if C in('ksb','rnn') else 6 if C=='bsv' else rng2.randint(9,17);ty=1 if C=='jlm' else 3;south=False
+    if south: f=rng2.randint(8,12) if C in('ksb','rnn','rsh') else 6 if C in('bsv','elt') else rng2.randint(9,17);ty=1 if C=='jlm' else 3;south=False
     if south and A>420 and rng2.random()<.38: f=rng2.randint(17,33);ty=3
     if south and ty==0 and rng2.random()<.5: ty=2
     # per edge: 0 party wall, 1 side/back, 2 street, 3 shops
@@ -244,7 +262,7 @@ for ei,e in enumerate(edges):
         blvd=e['n'].startswith('שדרות')
         while s<Lg-7:
             p,d,n=at(s,w+1.5);P0=Point(p)
-            if not roadp.contains(P0) and not bp.intersects(P0.buffer(1.3)) and min([math.dist(p,l[:2]) for l in lamps[-14:]],default=9)>2.6 and rng.random()<(.8 if not blvd else .95):
+            if not roadp.contains(P0) and not any(q.contains(P0) for q in sea+sand) and not bp.intersects(P0.buffer(1.3)) and min([math.dist(p,l[:2]) for l in lamps[-14:]],default=9)>2.6 and rng.random()<(.8 if not blvd else .95):
                 trees.append((p[0],p[1],rng.random(),1 if blvd else 0))
             s+=dens*(.75+rng.random()*.6)
         # parking
@@ -284,7 +302,7 @@ for p in bus:
 bsn=dedupe(bsn,12);print('stops kept',len(bsn))
 D=dict(id=C,bounds=[r1(B0),r1(B1),r1(B2),r1(B3)],nodes=[[r1(x),r1(y),1 if i in sig else 0]+([rb[i]] if i in rb else []) for i,(x,y) in enumerate(nodes)],
  edges=[dict(a=int(e['a']),b=int(e['b']),n=e['n'],c=e['c'],o=e['o'],w=rw(e),p=[round(v*10) for xy in e['g'].coords for v in xy]) for e in edges],
- blds=out,blocks=[poly(b) for b in blocks],green=[poly(g)[0] for g in green],lamps=fl(lamps,2),trees=fl(trees,2),cars=fl(cars,2),bus=fl(bsn,2))
+ blds=out,blocks=[poly(b) for b in blocks],green=[poly(g)[0] for g in green],**(dict(sea=[poly(g)[0] for g in sea],sand=[poly(g)[0] for g in sand]) if sea or sand else {}),lamps=fl(lamps,2),trees=fl(trees,2),cars=fl(cars,2),bus=fl(bsn,2))
 json.dump(D,open(f'/home/claude/tlv-night/public/map-{C}.json','w'),ensure_ascii=False,separators=(',',':'))
 v=np.full((H,W,3),(70,70,70),np.uint8)
 i2=lambda c:np.array([[x/K+CX,y/K+CY] for x,y in c],np.int32)
@@ -298,6 +316,9 @@ for t in cars: cv2.circle(v,tuple(int(q) for q in i2([t[:2]])[0]),2,(0,0,220),-1
 for t in lamps: cv2.circle(v,tuple(int(q) for q in i2([t[:2]])[0]),2,(0,255,255),-1)
 for t in bsn: cv2.circle(v,tuple(int(q) for q in i2([t[:2]])[0]),6,(255,0,0),-1)
 for j,p in enumerate(nodes): cv2.circle(v,tuple(int(q) for q in i2([p])[0]),7,(0,0,255) if j in sig else (255,120,0),2)
+
+for g in sea: cv2.fillPoly(v,[i2(g.exterior.coords)],(220,170,90))
+for g in sand: cv2.fillPoly(v,[i2(g.exterior.coords)],(170,220,245))
 cv2.imwrite('v.jpg',cv2.resize(v,None,fx=.38,fy=.38,interpolation=cv2.INTER_AREA));pass
 
 # signed distance fields, 1 m/px: R road edge (+ = pavement), G building (+ = outside)
@@ -307,7 +328,7 @@ def rast(polys,holes=True):
     for p in polys: cv2.fillPoly(im,[f(p.exterior.coords)]+[f(h.coords) for h in p.interiors],1)
     return im
 def sd(m): return (nd.distance_transform_edt(m)-nd.distance_transform_edt(1-m))/S
-bl=sd(rast(blocks));bd=sd(1-rast(blds));gr=rast(green).astype(np.float32)
+bl=sd(rast(blocks));bd=sd(1-rast(blds+sea));gr=rast(green).astype(np.float32)
 h,w=bl.shape;sz=(w//2,h//2)
 q=lambda a:cv2.resize(np.clip(a*10+128,0,255).astype(np.float32),sz,interpolation=cv2.INTER_AREA).round().astype(np.uint8)
 g=(cv2.resize(cv2.GaussianBlur(gr,(0,0),1),sz,interpolation=cv2.INTER_AREA)*255).astype(np.uint8)

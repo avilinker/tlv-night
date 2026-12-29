@@ -81,7 +81,7 @@ export class Game {
   round(P) { // lead the route round each island instead of through it
     for (const n of this.w.rbs) { const I = P.map((p, i) => Math.hypot(p[0] - n.x, p[1] - n.z) < 15.5 ? i : -1).filter(i => i >= 0); if (!I.length) continue; const a = I[0], b = I.at(-1); if (a < 1 || b > P.length - 2) continue; const d = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; }, p = P[a - 1], q = P[b + 1], r = this.w.ring(n, [...p, ...d(p, P[a])], [...q, ...d(P[b], q)]); P = [...P.slice(0, a - 1), ...r.pts.filter((_, i) => i % 3 == 0), ...P.slice(b + 1)]; } return P; }
   get light() { return LIGHT(this.p.kind) && !this.p.foot; }
-  slice(e, s0, s1) { const bp = this.light && e.bp, o = [], n = Math.max(1, Math.ceil(Math.abs(s1 - s0) / 6)); for (let i = 0; i <= n; i++) { const s = s0 + (s1 - s0) * i / n, a = bp && s > bp.a && s < bp.b ? this.w.bpAt(e, s) : this.w.at(e, s); o.push([a[0], a[1]]); } return o; }
+  slice(e, s0, s1) { const bp = this.light && e.bp, o = [], n = Math.max(1, Math.ceil(Math.abs(s1 - s0) / 6)); for (let i = 0; i <= n; i++) { const s = s0 + (s1 - s0) * i / n, a = bp && s > bp.a && s < bp.b ? this.w.bpAt(e, s, Math.sign(s1 - s0) * bp.sd * bp.h * .5) : this.w.at(e, s); o.push([a[0], a[1]]); } return o; }
   replan() { if (this.p.foot) { this.path = this.ft ? [[this.p.x, this.p.z], [this.ft.x, this.ft.z]] : []; return; } this.path = this.cur ? this.route(this.p.x, this.p.z, this.tg.x, this.tg.z).pts : []; }
 
   /* ---- phone ---- */
