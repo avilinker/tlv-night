@@ -8,6 +8,7 @@
 | People base data | MakeHuman | CC0 |
 | Motion | CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu (NSF EIA-0196217) | free use |
 | HDRI and surface textures | Poly Haven | CC0 |
+| Synthetic Hebrew speech (`voice.json`, audio only; no model files are shipped) | Generated with Blue TTS voices, whose style tokens derive from LibriTTS-R (Koizumi et al., Interspeech 2023; LibriVox recordings) | voice tokens CC BY 4.0; decoder BigScience OpenRAIL-M |
 | Fonts: Heebo, Secular One, Suez One, Karantina, Varela Round | their authors, via Google Fonts | SIL OFL 1.1, https://openfontlicense.org |
 
 ## MIT licence text
