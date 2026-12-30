@@ -235,12 +235,12 @@ export function vehicleMaterial() {
     m.positionNode = N.positionLocal.add(vec3(S.w.mul(dx).add(S.z.mul(dz)), y1.sub(y), S.w.mul(dz).sub(S.z.mul(dx))).mul(on)); }
   const paint = is(1), glass = is(2), chrome = is(3), head = is(4), tail = is(5), br = is(6), bb = is(7), plate = is(8), sign = is(10), ind = is(11), cabin = is(12), ly = varying(positionGeometry.y);
   const dust = texture(TEX.noise, varying(positionGeometry.zy).mul(.55)).b, grime = smoothstep(.85, .2, ly).mul(dust.mul(.7).add(.2)).mul(paint.mul(.55).add(.1));
-  const vc = pow(c.rgb, vec3(2.2)), base = mix(mix(mix(vc, inst.rgb, paint), vec3(.014, .017, .02), glass), vec3(.2, .18, .15), grime).toVar();
+  const vc = pow(c.rgb, vec3(2.2)), base = mix(mix(mix(vc, inst.rgb, paint), vec3(.014, .017, .02), glass.add(cabin).min(1)), vec3(.2, .18, .15), grime).toVar();
   const nW = N.normalWorld, V = normalize(cameraPosition.sub(positionWorld)), ndv = max(dot(nW, V), 0), fr = pow(float(1).sub(ndv), 5), R = nW.mul(dot(V, nW).mul(2)).sub(V);
   const flake = paint.mul(smoothstep(.02, .2, dot(inst.rgb, vec3(.33))).oneMinus().mul(.35).add(.65)), cloth = mix(float(1), pow(ndv, 1.4).mul(.35).add(.72), flake); // paint darkens slightly at grazing angles
-  const col = mix(base.mul(cloth), vec3(.62, .5, .06), plate); m.colorNode = col; m.metalnessNode = chrome.mul(.85); m.roughnessNode = mix(mix(mix(.8, .24, paint), .05, glass), .22, chrome).add(grime.mul(.4));
+  const col = mix(base.mul(cloth), vec3(.62, .5, .06), plate); m.colorNode = col; m.metalnessNode = chrome.mul(.85); m.roughnessNode = mix(mix(mix(.8, .24, paint), .05, glass.add(cabin).min(1)), .22, chrome).add(grime.mul(.4));
   const L = inst.a, drive = step(.5, L), fl = step(1.5, L).mul(step(0, sin(time.mul(17)))), fl2 = step(1.5, L).mul(step(sin(time.mul(17)), 0));
-  const spec = paint.mul(fr.mul(.85).add(.05)).mul(grime.oneMinus()).add(glass.mul(fr.mul(.8).add(.1))).add(chrome.mul(.55)).add(max(head, tail).mul(.1)), ao = smoothstep(0, .55, ly).mul(.62).add(.38);
+  const spec = paint.mul(fr.mul(.85).add(.05)).mul(grime.oneMinus()).add(glass.add(cabin).mul(fr.mul(.8).add(.1))).add(chrome.mul(.55)).add(max(head, tail).mul(.1)), ao = smoothstep(0, .55, ly).mul(.62).add(.38);
   m.emissiveNode = col.mul(chrome.mul(-.7).add(1)).mul(cityLight(nW)).mul(ao).add(streetEnv(R).mul(spec).mul(ao))
     .add(vec3(1, .93, .8).mul(head).mul(dn(() => drive.mul(5), () => drive.mul(.5).add(.12)))).add(vec3(1, .03, .015).mul(tail).mul(dn(() => drive.mul(2.2).add(.03), () => float(.2)))).add(vec3(1, .02, .02).mul(br).mul(fl.mul(9).add(.1))).add(vec3(.05, .15, 1).mul(bb).mul(fl2.mul(10).add(.1))).add(vec3(1, .55, .1).mul(sign).mul(dn(() => float(1.6), () => float(.5)))).add(vec3(.5, .15, 0).mul(ind).mul(.1)).add(vec3(1, .88, .66).mul(cabin).mul(c.r).mul(dn(() => float(.85), () => float(.06))));
   return m;
