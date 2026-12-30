@@ -47,7 +47,7 @@ Light rail (`tram.js`): Jerusalem's line follows Jaffa Road, Holon's follows a l
 
 Special days (`fest.js`, `?fest=purim|indep|friday|none`): by default they follow the Hebrew calendar on the player's device.
 
-Voices: the dispatcher, customers and market sellers speak synthetic Hebrew (`voice.json`), generated with Blue TTS. No real person's voice is imitated.
+Voices: the dispatcher (story, special days, tram and challenge included), customers and market sellers speak synthetic Hebrew (`voice.json`), generated with Blue TTS. No real person's voice is imitated.
 
 ## What is real and what is estimated
 Building footprints, street lines and names, one-way directions, signal and bus-stop positions were traced from openstreetmap.org map views (© OpenStreetMap contributors, ODbL; the derived `public/map-*.json` and `public/sdf-*.webp` are under ODbL too). Accuracy is about half a metre. Terrain: Haifa and Jerusalem have hills (`hills.js`): one smooth polynomial per city, fitted by `tools/map/hills.py`. Haifa follows contour labels read off OpenTopoMap (SRTM / Sonny DEM data, map CC-BY-SA) plus estimates between them; Jerusalem is mostly estimated. Heights are softened to 75% and 90%, and errors of several metres are expected. The other eight cities are flat. The sea in Netanya, Ashdod and Eilat follows the traced shoreline; it cannot be entered. Jaffa Road, Ben Yehuda and part of King George in Jerusalem are ridable pedestrian streets. Building heights, facades, trees, lamps, parked cars, shop fronts and house numbers are generated. All shops and brands are invented.
