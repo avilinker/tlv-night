@@ -6,7 +6,9 @@ import * as HL from './hills.js';
 const { Fn, vec2, vec3, vec4, float, uv, attribute, texture, positionWorld, normalWorldGeometry, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, uniform, mix, smoothstep, step, fract, floor, sin, dot, max, min, abs, pow, exp, length, normalize, clamp, reflector, select, time, screenCoordinate, positionGeometry, instanceIndex, varying, normalMap } = N;
 
 const v3u = () => uniform(new THREE.Vector3());
-export const U = { pod: uniform(0), pst: uniform(0), day: uniform(0), over: uniform(0), rain: uniform(0), wetS: uniform(1), glow: uniform(0), mixS: uniform(1), top: v3u(), mid: v3u(), hor: v3u(), up: v3u(), dn: v3u(), sun: uniform(new THREE.Vector3(-.42, .85, .31)), sunC: v3u(), field: uniform(1), wet: uniform(1), haze: uniform(1), fog: uniform(0), flash: uniform(0), wind: uniform(0), lit: uniform(1) };
+export const U = { pod: uniform(0), pst: uniform(0), day: uniform(0), over: uniform(0), rain: uniform(0), wetS: uniform(1), glow: uniform(0), mixS: uniform(1), top: v3u(), mid: v3u(), hor: v3u(), up: v3u(), dn: v3u(), sun: uniform(new THREE.Vector3(-.42, .85, .31)), sunC: v3u(), field: uniform(1), wet: uniform(1), haze: uniform(1), fog: uniform(0), flash: uniform(0), wind: uniform(0), dust: uniform(1), blow: uniform(new THREE.Vector2()), lit: uniform(1) };
+// colour grade: shadow tint, highlight tint, saturation, contrast; the sky sets them by hour and weather
+export const G = { sh: v3u(), hi: v3u(), sat: uniform(1), con: uniform(1) };
 export let TEX = {}, B0, SZ, Q;
 let fieldT, reflNode;
 export const refl = () => reflNode;
@@ -28,7 +30,7 @@ export function initMaterials(tex, bounds, quality, city) {
   CITY = city;
   TEX = tex; Q = quality; fieldT = tex.field;
   B0 = vec2(bounds[0], bounds[1]); SZ = vec2(bounds[2] - bounds[0], bounds[3] - bounds[1]);
-  if (Q.reflect) { reflNode = reflector({ resolutionScale: Q.reflect, bounces: false, generateMipmaps: true }); reflNode.target.rotateX(-Math.PI / 2); }
+  if (Q.reflect) { reflNode = reflector({ resolutionScale: Q.reflect, bounces: false, generateMipmaps: true }); reflNode.target.rotateX(-Math.PI / 2); const R = reflNode.reflector, up = R.updateBefore.bind(R); R.updateBefore = f => U.wetS.value > .06 || !R._once ? (R._once = 1, up(f)) : undefined; /* a dry road mirrors nothing, so the second view of the city is not drawn */ }
 }
 const v3 = a => vec3(...a);
 export const mapUV = xz => xz.sub(B0).div(SZ);
@@ -43,22 +45,25 @@ export const cityLight = (n = normalWorldGeometry) => { if (!NIGHT) return skyLi
 const toView = nW => cameraViewMatrix.mul(vec4(nW, 0)).xyz;
 
 /* ---------- fog + in-scattered light: short march through the light map ---------- */
+// sunbeams: the same march by day, through the shadow-height map, so light stands in the gaps between buildings
+const shafts = (dir, L) => { const n = Q.high ? 8 : 2, far = min(L, 130), j = fract(sin(dot(screenCoordinate.xy, vec2(26.65, 41.33))).mul(43758.5453)), acc = float(0).toVar(); for (let i = 0; i < n; i++) { const t = far.mul(float(i).add(j.mul(.8).add(.1)).div(n)), p = cameraPosition.add(dir.mul(t)), s = texture(TEX.shade, mapUV(p.xz)).level(0); acc.addAssign(smoothstep(-2, 2, abs(p.y).sub(mix(s.r, s.g, U.mixS).mul(80))).mul(exp(abs(p.y).mul(-.018)))); } return acc.div(n).mul(float(1).sub(exp(far.mul(-.014)))); };
 export function hazeNode() {
   const dayFog = (d, L) => { const s = pow(max(dot(d.div(max(L, .01)), U.sun), 0), 6); return [U.hor.add(U.sunC.mul(s).mul(.034)), float(1).sub(exp(L.mul(-1.3 / FAR).mul(U.over.mul(1.1).add(1).add(U.fog.mul(FAR / 62))))).mul(smoothstep(mix(float(4), float(1), U.fog), mix(float(60), float(14), U.fog), L))]; };
-  if (!NIGHT) { const d = positionWorld.sub(cameraPosition), L = length(d), [c, f] = dayFog(d, L); return N.fog(c, f); }
+  const beams = (dir, L) => U.sunC.mul(shafts(dir, L)).mul(pow(max(dot(dir, U.sun), 0), 3).mul(.05).add(.007)).mul(U.dust);
+  if (!NIGHT) { const fd = Fn(() => { const d = positionWorld.sub(cameraPosition), L = length(d), [c, f] = dayFog(d, L), g = f.max(.012).toVar(); return vec4(c.mul(f).add(beams(d.div(max(L, .001)), L)).div(g), g); })().toVar(); return N.fog(fd.rgb, fd.a); }
   const HAZE = mix(vec3(.017, .02, .034), vec3(.062, .058, .06), U.fog);
   const fn = Fn(() => {
     const d = positionWorld.sub(cameraPosition), L = length(d), f = float(1).sub(exp(L.mul(-.0036).mul(U.haze.add(U.fog.mul(6.2))))).toVar();
     const far = min(L, mix(float(120), float(38), U.fog)), n = Q.haze, dir = d.div(max(L, .001));
     const j = fract(sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233))).mul(43758.5453));
     const acc = vec3(0).toVar();
-    for (let i = 0; i < n; i++) {
+    const march = () => { for (let i = 0; i < n; i++) {
       const t = far.mul(float(i).add(j.mul(.7).add(.15)).div(n)), p = cameraPosition.add(dir.mul(t));
       const h = exp(abs(p.y.sub(4.2)).mul(-.22)).mul(step(-.2, p.y).mul(.65).add(.35));
       acc.addAssign(fieldAt(p.xz, 3).mul(h).mul(exp(t.mul(U.fog.mul(-.045).sub(.012)))));
-    }
+    } }; if (DAY) N.If(U.field.greaterThan(.01), march); else march();
     const ins = acc.mul(far.div(n)).mul(.0046).mul(U.haze).mul(U.fog.mul(.6).add(1));
-    const nc = HAZE.add(ins.div(max(f, .02))); if (!DAY) return vec4(nc, f); const [dc, df] = dayFog(d, L); return vec4(mix(nc, dc.add(ins.div(max(df, .02)).mul(.6)), U.day), mix(f, df, U.day));
+    const nc = HAZE.add(ins.div(max(f, .02))); if (!DAY) return vec4(nc, f); const [dc, df] = dayFog(d, L), sb = vec3(0).toVar(); N.If(U.sunC.r.greaterThan(.05), () => { sb.assign(beams(dir, L)); }); const dg = df.max(.012); return vec4(mix(nc, dc.mul(df).add(sb).add(ins.mul(.6)).div(dg), U.day), mix(f, dg, U.day));
   })().toVar();
   return N.fog(fn.rgb, fn.a);
 }
@@ -149,7 +154,7 @@ function wetSurface(m, alb, nxz, puddle, rough, gain) {
   const V = normalize(cameraPosition.sub(positionWorld)), F = pow(float(1).sub(V.y.max(0)), 5).mul(.96).add(.04);
   let e = alb.mul(cityLight(vec3(0, 1, 0)));
   const film = U.wetS.mul(gain); rough = mix(float(.9), rough, U.wetS);
-  if (DAY) { const R = V.negate(), sky = mix(U.hor, U.mid, smoothstep(.05, .7, V.y)); e = e.add(sky.mul(F.mul(1.15).add(mix(.02, .1, puddle))).mul(film).mul(reflNode ? .35 : .9).mul(U.day)); if (!NIGHT) { m.emissiveNode = e; m.roughnessNode = rough; return; } }
+  if (DAY) { const R = V.negate(), sky = mix(U.hor, U.mid, smoothstep(.05, .7, V.y)); e = e.add(sky.mul(F.mul(1.15).add(mix(.02, .1, puddle))).mul(film).mul(reflNode ? .35 : .9).mul(U.day)); if (!NIGHT && !reflNode) { m.emissiveNode = e; m.roughnessNode = rough; return; } }
   if (reflNode) {
     const dist = length(cameraPosition.sub(positionWorld)), off = nxz.mul(mix(.085, .006, puddle)).mul(clamp(float(9).div(dist.add(4)), .25, 1.2)), s = mix(.05, .004, puddle).mul(clamp(dist.div(10), .35, 1.3)), lod = mix(2.4, 0, puddle);
     let r = vec3(0); const taps = Q.taps;
@@ -167,22 +172,24 @@ const sdf = () => texture(TEX.sdf, mapUV(positionWorld.xz)).rgb.mul(255).sub(128
 export function asphaltMaterial() {
   const m = std({}), p = positionWorld.xz, a = texture(TEX.asphalt, p.mul(.31)).rgb, big = texture(TEX.asphalt, p.mul(.023)).b, n = texture(TEX.noise, p.mul(.019)).rgb, n2 = texture(TEX.noise, p.mul(.0063)).b, d = sdf().r.negate();
   const gut = smoothstep(.9, 0, d).mul(.3), pud = smoothstep(.68, .8, n.b.mul(.6).add(n2.mul(.4)).add(gut).add(n.g.mul(.07))).mul(U.wet).toVar();
+  // wear: sealed cracks, cut-and-refilled patches, polished wheel tracks and oil, each with its own roughness
+  const near = smoothstep(60, 15, length(cameraPosition.sub(positionWorld))), wob = texture(TEX.noise, p.mul(.11)).rg.sub(.5), cr = smoothstep(.02, .004, abs(texture(TEX.noise, p.mul(.043).add(wob.mul(.03))).r.sub(.5))).mul(smoothstep(.52, .66, n.g)).mul(near).toVar(), pc = floor(p.mul(vec2(.115, .16)).add(wob.mul(.12))), pf = fract(p.mul(vec2(.115, .16)).add(wob.mul(.12))), ph = hash(pc), pe = min(min(pf.x.sub(.22), float(.7).sub(pf.x)), min(pf.y.sub(.3), float(.66).sub(pf.y))), pat = smoothstep(0, .012, pe).mul(step(.86, ph)).toVar(), seam = smoothstep(.02, 0, abs(pe)).mul(step(.86, ph)).mul(near), oil = smoothstep(.71, .82, texture(TEX.noise, p.mul(.061)).g).mul(smoothstep(1.2, 2.2, d)).mul(.5);
   const lane = smoothstep(.2, 2.2, d).mul(.12).add(.88); // slightly dirtier towards the kerb
-  const alb = mix(vec3(.158, .155, .152), vec3(.074, .077, .084), U.wetS).mul(a.b.mul(.55).add(.68)).mul(big.mul(.11).add(.93)).mul(lane).mul(mix(1, .8, pud));
-  const nxz = a.rg.mul(2).sub(1).mul(mix(1, .07, pud)).add(ripple(p).mul(pud.mul(.7).add(.25)));
-  m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, 1.15, nxz.y)))); wetSurface(m, alb, nxz, pud, mix(.5, .34, pud), 1); return m;
+  const alb = mix(vec3(.158, .155, .152), vec3(.074, .077, .084), U.wetS).mul(a.b.mul(.55).add(.68)).mul(big.mul(.11).add(.93)).mul(lane).mul(mix(1, .8, pud)).mul(pat.mul(-.24).add(1)).mul(max(cr, seam).mul(-.55).add(1)).mul(oil.mul(-.45).add(1));
+  const nxz = a.rg.mul(2).sub(1).mul(mix(1, .07, pud)).mul(pat.mul(-.35).add(1)).add(ripple(p).mul(pud.mul(.7).add(.25)));
+  m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, mix(2.6, 1.15, U.wetS), nxz.y)))); wetSurface(m, alb, nxz, pud, mix(.5, .34, pud), 1); m.roughnessNode = mix(m.roughnessNode, float(.66), oil.mul(U.wetS.oneMinus())).sub(a.b.sub(.5).mul(.12)).clamp(.2, .98); return m;
 }
 export function pavementMaterial() {
   const m = std({}), p = positionWorld.xz, s = sdf(), d = s.r, bd = s.g, gr = s.b.mul(10).add(128).div(255);
   const q = p.mul(2.5), cell = floor(q.add(vec2(step(1, fract(q.y.mul(.5)).mul(2)).mul(.5), 0))), f = fract(q.add(vec2(step(1, fract(q.y.mul(.5)).mul(2)).mul(.5), 0)));
   const jx = smoothstep(0, .05, min(f.x, f.x.oneMinus())), jy = smoothstep(0, .05, min(f.y, f.y.oneMinus())), joint = jx.mul(jy), fade = smoothstep(28, 8, length(cameraPosition.sub(positionWorld)));
   const n = texture(TEX.noise, p.mul(.027)).rgb, c = texture(TEX.concreteC, p.mul(.5)).r, fine = texture(TEX.noise, p.mul(.41)).rgb;
-  const yard = smoothstep(5.2, 5.8, d.add(n.b.sub(.5).mul(.4))), tone = hash(cell).mul(.16).add(.9);
+  const yard = smoothstep(5.2, 5.8, d.add(n.b.sub(.5).mul(.4))), tone = hash(cell).mul(.16).add(.9).mul(step(.955, hash(cell.add(19.3))).mul(-.2).add(1));
   const pave = vec3(.46, .44, .4).mul(tone).mul(mix(1, joint.mul(.6).add(.4), fade)), soil = mix(vec3(.27, .255, .23), vec3(.2, .2, .165), smoothstep(.3, .8, n.b)).mul(mix(1, joint.mul(.4).add(.6), fade)), g1 = texture(TEX.noise, p.mul(1.9)).rgb, g2 = texture(TEX.noise, p.mul(vec2(5.3, 4.1))).g, grass = mix(vec3(.05, .072, .022), vec3(.115, .135, .05), g1.g.mul(.6).add(n.b.mul(.4))).mul(g2.mul(.9).mul(fade).add(g1.r.mul(.5)).add(.45)).mul(mix(vec3(1), vec3(1.35, 1.12, .75), smoothstep(.55, .75, n.r)));
   const base = mix(mix(pave, soil, yard), grass, smoothstep(.45, .6, gr)).mul(c.mul(.4).add(.62)).mul(smoothstep(-.4, 1.6, bd).mul(.45).add(.55)).mul(n.r.mul(.12).add(.9));
   const soft = max(yard.mul(.8), smoothstep(.45, .6, gr)), pud = smoothstep(.74, .84, n.b.add(n.g.mul(.08))).mul(soft.oneMinus()).mul(U.wet);
-  const alb = base.mul(mix(float(.95), mix(.66, .52, pud), U.wetS)), nx = joint.oneMinus().mul(fade).mul(.35), nxz = fine.rg.sub(.5).mul(.35).add(nx.mul(f.sub(.5))).mul(pud.mul(.9).oneMinus());
-  m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, 1, nxz.y)))); wetSurface(m, alb, nxz, pud, mix(mix(.5, .9, soft), .34, pud), soft.mul(-.8).add(.8)); return m;
+  const alb = base.mul(mix(float(.95), mix(.66, .52, pud), U.wetS)), nx = joint.oneMinus().mul(fade).mul(.35), tilt = vec2(hash(cell.add(3.1)), hash(cell.add(7.7))).sub(.5).mul(.075).mul(fade).mul(yard.oneMinus()), nxz = tilt.add(fine.rg.sub(.5).mul(.35)).add(nx.mul(f.sub(.5))).mul(pud.mul(.9).oneMinus());
+  m.colorNode = alb; m.normalNode = normalize(toView(normalize(vec3(nxz.x, 1, nxz.y)))); wetSurface(m, alb, nxz, pud, mix(mix(.5, .9, soft), .34, pud), soft.mul(-.8).add(.8)); m.roughnessNode = m.roughnessNode.sub(hash(cell.add(5.5)).mul(.22).mul(fade).mul(soft.oneMinus()).mul(joint)).clamp(.25, 1); return m;
 }
 export function pathMaterial() { // coloured asphalt of the bicycle paths
   const m = std({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), p = positionWorld.xz, a = texture(TEX.asphalt, p.mul(.55)).rgb, n = texture(TEX.noise, p.mul(.07)).rgb, c = attribute('color', 'vec3');
@@ -269,4 +276,27 @@ export function skyMaterial() {
     return mix(base, shade, cl.mul(.85)).add(vec3(1, .5, .2).mul(pow(s, 5).mul(.55).mul(U.glow))).add(U.sunC.mul(.2).mul(pow(s, 9).mul(.16).add(pow(s, 90).mul(.35)).add(smoothstep(.9994, .9998, s).mul(14)).mul(cl.mul(-.6).add(1))));
   };
   const nF = () => mix(night(), vec3(.07, .066, .068), U.fog.mul(exp(h.mul(-1.2)).mul(.25).add(.72))), dF = () => mix(day(), U.hor, U.fog.mul(.97)); m.flat = true; m.colorNode = dn(nF, dF).add(vec3(.5, .56, .78).mul(U.flash).mul(h.mul(.7).add(.35))); return m;
+}
+
+/* ---------- procedural instancing: thousands of blades and leaves placed by the GPU around the viewer ---------- */
+// every instance owns one spot in a square that repeats across the city; the vertex shader decides from the map what grows there
+export function scatter(kind, n, R, lift) {
+  const g = new THREE.InstancedBufferGeometry(), P = [], C = [], I = [], grass = kind == 'grass'; if (grass) for (let b = 0; b < 5; b++) { const a = b * 2.4, r = .02 + b * .017, x = Math.cos(a) * r, z = Math.sin(a) * r, dx = Math.cos(a + 1.3), dz = Math.sin(a + 1.3), lx = Math.cos(a) * .07, lz = Math.sin(a) * .07, o = P.length / 3, h = .7 + (b * 37 % 10) / 22; for (const [w, y, l] of [[.009, 0, 0], [.007, .5, .35], [0, 1, 1]]) for (const s of w ? [-1, 1] : [0]) { P.push(x + dx * w * s + lx * l, y * h, z + dz * w * s + lz * l); C.push(y); } I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4); }
+  else { for (const [x, z, y] of [[0, -.045, 0], [.022, -.01, .008], [.018, .02, .006], [0, .05, .002], [-.018, .02, .009], [-.022, -.01, .005]]) { P.push(x, y, z); C.push(.5); } I.push(0, 1, 5, 1, 2, 5, 2, 4, 5, 2, 3, 4); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('tip', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I); const S = new Float32Array(n * 4); for (let i = 0; i < S.length; i++) S[i] = Math.random(); g.setAttribute('seed', new THREE.InstancedBufferAttribute(S, 4)); g.instanceCount = n;
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), s = attribute('seed', 'vec4'), tip = attribute('tip', 'float'), D = R * 2, drift = grass ? vec2(0) : U.blow.mul(s.w.mul(.7).add(.3)), base = s.xy.mul(D).add(drift), xz = fract(base.sub(cameraPosition.xz).div(D)).sub(.5).mul(D).add(cameraPosition.xz), d = texture(TEX.sdf, mapUV(xz)).level(0).rgb, green = d.b, pd = d.r.mul(255).sub(128).div(10), bd = d.g.mul(255).sub(128).div(10), n1 = texture(TEX.noise, xz.mul(.021)).level(0).rgb;
+  const here = grass ? step(.6, green).mul(step(.4, bd)) : step(.25, bd).mul(step(hash(vec2(s.z, 7)), n1.r.mul(.9).add(smoothstep(1.4, 0, abs(pd)).mul(.7)))), dist = length(xz.sub(cameraPosition.xz)), fade = smoothstep(R, R * .7, dist), k = here.mul(fade), a = s.z.mul(6.283).add(grass ? float(0) : time.mul(U.wind).mul(s.w.mul(3))), ca = N.cos(a), sa = sin(a), l = positionGeometry, h = grass ? s.w.mul(.1).add(.075).mul(n1.g.mul(.7).add(.65)) : float(1), sz = grass ? s.w.mul(.5).add(1.1) : s.w.mul(.7).add(.75);
+  const hop = grass ? float(0) : abs(sin(time.mul(s.w.mul(2).add(1.5)).add(s.z.mul(40)))).mul(U.wind).mul(s.w).mul(.55), gust = sin(time.mul(1.7).add(xz.x.mul(.5)).add(xz.y.mul(.35))).mul(.5).add(.6), bend = grass ? gust.mul(tip).mul(tip).mul(U.wind.mul(.075).add(.018)) : float(0), y0 = grass ? float(.135) : mix(float(.022), .155, step(0, pd)), w = vec3(xz.x.add(l.x.mul(ca).sub(l.z.mul(sa)).mul(sz).mul(k)).add(bend), y0.add(l.y.mul(h).mul(k)).add(hop), xz.y.add(l.x.mul(sa).add(l.z.mul(ca)).mul(sz).mul(k)));
+  m.vertexNode = select(k.lessThan(.02), vec4(0, 0, -2, 1), cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(lift(w), 1)));
+  const col = varying(grass ? mix(vec3(.035, .055, .016), mix(vec3(.13, .17, .05), vec3(.2, .17, .07), n1.b.mul(s.w)), tip) : mix(vec3(.2, .11, .035), mix(vec3(.28, .2, .05), vec3(.1, .13, .035), s.w), s.z)), wv = varying(w), sh = DAY ? (() => { const t = texture(TEX.shade, mapUV(wv.xz)); const c = texture(TEX.canopy, mapUV(wv.xz.add(U.sun.xz.div(max(U.sun.y, .22)).mul(4.6)))).r; return smoothstep(-.7, .7, wv.y.sub(mix(t.r, t.g, U.mixS).mul(80))).mul(c.mul(-.75).add(1)); })() : float(0);
+  m.colorNode = col.mul(dn(() => fieldAt(wv.xz, 1).mul(1.1).add(vec3(.012, .016, .026)), () => U.up.mul(.95).add(U.sunC.mul(sh).mul(max(U.sun.y, 0).mul(.22).add(.06))))).mul(U.wetS.mul(-.22).add(1)); m.fog = false;
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.layers.set(1); o.renderOrder = 1; return o;
+}
+/* ---------- light cones under the street lamps ---------- */
+export function lampCones(cap) {
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const A = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), K = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); g.setAttribute('ipos', A); g.setAttribute('icol', K); g.instanceCount = 0;
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }), P = attribute('ipos', 'vec4'), l = positionGeometry, e = P.xz.sub(cameraPosition.xz), D = length(e), r = vec2(e.y.negate(), e.x).div(max(D, .01)), wd = mix(float(3.4), .22, l.y), w = vec3(P.x.add(r.x.mul(l.x).mul(wd)), l.y.mul(P.y), P.z.add(r.y.mul(l.x).mul(wd))), near = varying(smoothstep(2.5, 9, D).mul(exp(D.mul(-.012)))); m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(HL.lift(w), 1));
+  const q = varying(vec2(l.x.mul(wd), l.y)), wv = varying(w), hw = mix(float(3.4), .22, q.y), x = abs(q.x).div(hw), body = pow(max(float(1).sub(x.mul(x)), 0), 1.6), fall = pow(q.y, 1.7).mul(.85).add(.05).mul(smoothstep(0, .14, q.y)), dust = texture(TEX.noise, wv.xz.add(wv.zy.mul(.5)).mul(.11).add(vec2(time.mul(.012), time.mul(.008)))).b.mul(.7).add(.55);
+  m.colorNode = varying(attribute('icol', 'vec3')).mul(body).mul(fall).mul(dust).mul(near).mul(U.field).mul(U.fog.mul(1.5).add(U.rain.mul(.9)).add(.62)); const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 4; o.layers.set(1); o.visible = false;
+  o.set = L => { let n = 0; for (const [x, z, h, c] of L) { if (n >= cap) break; A.array.set([x, h, z, 0], n * 4); K.array.set(c, n * 3); n++; } g.instanceCount = n; o.visible = n > 0; A.needsUpdate = K.needsUpdate = true; }; return o;
 }
