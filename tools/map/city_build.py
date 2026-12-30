@@ -15,7 +15,7 @@ F=np.load('F.npy');L=np.load('L.npy');Fl=np.load('Fl.npy');H,W=Fl.shape
 o_=ORIGIN[C];CX,CY=off[o_[0]][0]+o_[1],off[o_[0]][1]+o_[2]   # Dizengoff Square = world origin
 def w2(p): return ((p[0]-CX)*K,(p[1]-CY)*K)   # x east, z south
 # --- centre lines
-rd=np.isin(Fl,[4,5,7]+([16,17] if C in('elt','nty','asd','rsh') else [])); rd=nd.binary_closing(rd,iterations=7 if C in('ksb','rnn','bsv','nty','asd','rsh','elt') else 3)   # Kfar Saba: bridge the Weizmann median, drawn as two carriageways
+rd=np.isin(Fl,[4,5,7]+([16,17] if C in('elt','nty','asd','rsh','ptk','hol','rmg','hrz') else [])); rd=nd.binary_closing(rd,iterations=7 if C in('ksb','rnn','bsv','nty','asd','rsh','elt','ptk','hol','rmg','hrz') else 3)   # Kfar Saba: bridge the Weizmann median, drawn as two carriageways
 dt=nd.distance_transform_edt(rd)
 cost=np.where(rd,1+6/(1+dt),14.0); cost[np.isin(Fl,[1,14])]=45
 roads=[]
@@ -193,7 +193,7 @@ hsv=M.astype(int);bx,by=581+523,508+223
 tb=G0[by-6:by+7,bx-6:bx+7]
 r=cv2.matchTemplate(gm,tb,cv2.TM_CCOEFF_NORMED);ys,xs=np.where((r>=.8)&(r==nd.maximum_filter(r,9)))
 bus=[w2((x+6,y+6)) for x,y in zip(xs,ys)];print('bus stops',len(bus))
-B0,B1=w2((4,60));B2,B3=w2((2838,2150))
+B0,B1=w2((4,60));B2,B3=w2((2838,2150 if H>2000 else 1460))
 road=unary_union([e['g'].buffer(rw(e),quad_segs=5) for e in edges]+[Point(nodes[j]).buffer(v,quad_segs=10) for j,v in rb.items()]);road=road.buffer(3,quad_segs=4).buffer(-3,quad_segs=4)
 road=road.simplify(.12)
 world=box(B0-60,B1-60,B2+60,B3+60)
@@ -217,9 +217,9 @@ for bi,b in enumerate(blds):
     f={'m':rng2.choice([4,4,5,5,6,7]),'s':rng2.choice([3,4,4,5,6]),'r':rng2.choice([3,3,4,4,5]),'x':rng2.choice([2,3,3,4]),'p':rng2.choice([2,3,3,4,5])}[cl]
     if A<90: f=min(f,3)
     if A>2500: f=5
-    ty=rng2.choices([0,1,2],[0,.42,.58] if C=='jlm' else [.12,.8,.08] if C in('ksb','rnn','nty','asd','rsh') else [.2,.5,.3] if C in('bsv','elt') else [.4,.45,.15])[0]     # 0 bauhaus, 1 later apartment block, 2 eclectic
+    ty=rng2.choices([0,1,2],[0,.42,.58] if C=='jlm' else [.12,.8,.08] if C in('ksb','rnn','nty','asd','rsh','ptk','hol','rmg','hrz') else [.2,.5,.3] if C in('bsv','elt') else [.4,.45,.15])[0]     # 0 bauhaus, 1 later apartment block, 2 eclectic
     south=A>700 and near.distance(b)<30 and rng2.random()<(.10 if C=='jlm' else .07)
-    if south: f=rng2.randint(8,12) if C in('ksb','rnn','rsh') else 6 if C in('bsv','elt') else rng2.randint(9,17);ty=1 if C=='jlm' else 3;south=False
+    if south: f=rng2.randint(8,12) if C in('ksb','rnn','rsh','ptk','hol','hrz') else 6 if C in('bsv','elt') else rng2.randint(9,17);ty=1 if C=='jlm' else 3;south=False
     if south and A>420 and rng2.random()<.38: f=rng2.randint(17,33);ty=3
     if south and ty==0 and rng2.random()<.5: ty=2
     # per edge: 0 party wall, 1 side/back, 2 street, 3 shops

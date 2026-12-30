@@ -2,7 +2,7 @@ import sys,json;sys.path.insert(0,'/tmp/map')
 from cities import S as SS
 C=sys.argv[1]
 import cv2,numpy as np,glob,math
-D=glob.glob('/tmp/claude-tool-results/*/')[0]
+D='/tmp/claude-tool-results/*/'
 Z=SS[C];S={v[0]:(v[1],v[2]) for v in Z.values()};L8={v[0]:k for k,v in Z.items()}
 W=256*2**18
 def px(la,lo):
@@ -17,7 +17,7 @@ def ok(k):
 # refine registration sequentially by template matching vs placed
 off={}
 order=list(S)
-H,Wd=2300,2860
+H,Wd=(1500 if len(SS[C])==4 else 2300),2860
 M=np.zeros((H,Wd,3),np.uint8);F=np.zeros((H,Wd),np.uint8)
 for k in order:
     bx=int(round(P[k][0]-x0-750)); by=int(round(P[k][1]-y0-417.5))
