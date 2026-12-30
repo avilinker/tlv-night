@@ -1,11 +1,11 @@
 # משמרת לילה
 
-A 3D night-shift delivery game on the real streets of central Tel Aviv, Jerusalem, Haifa, Kfar Saba, Ra'anana, Be'er Sheva, Netanya, Ashdod, Rishon LeZion and Eilat. Six vehicles: bicycle, e-bike, kick scooter, scooter, motorcycle, car.
+A 3D night-shift delivery game on the real streets of central Tel Aviv, Jerusalem, Haifa, Kfar Saba, Ra'anana, Be'er Sheva, Netanya, Ashdod, Rishon LeZion, Eilat, Petah Tikva, Holon, Ramat Gan and Herzliya. Six vehicles: bicycle, e-bike, kick scooter, scooter, motorcycle, car.
 
 Play: https://avilinker.github.io/tlv-night/ (served from the `gh-pages` branch, which holds the contents of `public/`).
 
 Run: `python3 -m http.server -d public 8000`, then open http://localhost:8000. No build step.
-Options: `?q=high|mid|low`, `?webgl` (force WebGL 2), `?webgpu` (force WebGPU on a phone), `?touch`, `?city=tlv|jlm|hfa|ksb|rnn|bsv|nty|asd|rsh|elt`, `?time=day|night|cycle`, `?wx=auto|dry|rain|storm|fog|heat|wind`, `?ride=bike|ebike|kick|scooter|moto|car`.
+Options: `?q=high|mid|low`, `?webgl` (force WebGL 2), `?webgpu` (force WebGPU on a phone), `?touch`, `?city=tlv|jlm|hfa|ksb|rnn|bsv|nty|asd|rsh|elt|ptk|hol|rmg|hrz`, `?time=day|night|cycle`, `?wx=auto|dry|rain|storm|fog|heat|wind`, `?ride=bike|ebike|kick|scooter|moto|car`.
 
 - `public/js/world.js` city builder, `materials.js` TSL shading and the light map, `traffic.js` cars, signals, people, `player.js` riding physics, `vehicles.js` the garage, `game.js` rules, phone, orders and store, `inside.js` the building interior (code, lift, stairs, doors), `sky.js` clock and weather, `extra.js` levels, missions, fuel, roadworks, address changes and rivals, `radio.js` generated music, `coach.js` first-shift guide, `cine.js` film camera.
 - `tools/map/` turned OpenStreetMap's rendered map into footprints and street lines; `tools/cars.mjs`, `tools/peds.mjs` optimise models; `tools/shot.py` drives the game in headless Chrome.
@@ -34,6 +34,18 @@ Garage, business and customers (`biz.js`, two phone tabs): tyres, brake pads and
 Weather (`sky.js`): rain, thunderstorm, fog, heatwave and strong wind. Wind pushes two-wheelers sideways; heat drains batteries and melts ice cream; fog cuts visibility and slows traffic. Lightning flashes are switched off when the device asks for reduced motion.
 
 Street life (`life.js`): cats by the wheeled bins, dogs on a lead (`tools/animals.py` models them), a market in every city, a rubbish truck that stops in the lane, and an ambulance to give way to (blocking it is a fine). Market and bin positions are invented.
+
+Settings (`opts.js`): steering by buttons (default) or by tilting the phone, button size and side, camera shake, a performance meter, full screen and home-screen icon. Motion sensors need permission on iPhones and may be blocked inside embedded pages. Vibration works only where the browser supports `navigator.vibrate` (not on iPhones).
+
+Riding feel (`feel.js`, `player.js`, `audio.js`): skids with tyre marks, kerb hops, an engine voice for each vehicle.
+
+Career and daily challenge (`quest.js`): eleven story chapters; one route a day per city, the same for everyone. There is no server: friends' scores arrive only through share links (`?duel=`) and are not verified.
+
+Photo mode (`photo.js`, F or the camera button). People (`folk.js`): phone calls, benches and café tables.
+
+Light rail (`tram.js`): Jerusalem's line follows Jaffa Road, Holon's follows a line drawn on the map. The Tel Aviv line along Allenby is invented, and so are all stops, barriers and timings.
+
+Special days (`fest.js`, `?fest=purim|indep|friday|none`): by default they follow the Hebrew calendar on the player's device.
 
 Voices: the dispatcher, customers and market sellers speak synthetic Hebrew (`voice.json`), generated with Blue TTS. No real person's voice is imitated.
 
